@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Марс — атмосфера, полярные шапки, Фобос и Деймос, перелёт с Земли</title>
+<meta name="claude:search" content="3D-Марс по эфемеридам Harness 3D: вращение IAU, наклон оси 25,2°, сезоны Ls, полярные шапки, тонкая пылевая атмосфера с однократным рассеянием Ми (розовое небо, синий закат), Фобос и Деймос из интегратора Йошиды-6 с J2 Марса, перелёт Земля–Марс по Хоману и решателем Ламберта: диаграмма «porkchop» с C3, v∞ и Δv, окна запуска 2026–2035.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+:root{
+  --bg:#f6f5f8; --surface:#ffffff; --ink:#26242b; --muted:#6b6874; --line:#dedce4;
+  --accent:#64419b; --ok:#176b65; --warn:#b7791f; --info:#245a91;
+  --display:'Fraunces',Georgia,serif; --body:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#17151b; --surface:#201e26; --ink:#ece9f1; --muted:#9a97a6; --line:#34313d;
+  --accent:#b497e6; --ok:#4fc0b6; --warn:#e0a94a; --info:#7fb3ea; color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--body)}
+header{max-width:1180px;margin:0 auto;padding:22px 20px 10px}
+header h1{font:600 28px/1.15 var(--display);margin:0 0 4px}
+header p{margin:0;color:var(--muted);max-width:900px}
+a{color:var(--accent)}
+.stage{position:relative;height:min(78vh,780px);min-height:480px;background:#000;overflow:hidden}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.hud{position:absolute;left:14px;top:12px;color:#eef;font:12px/1.5 var(--mono);text-shadow:0 1px 3px #000;pointer-events:none;max-width:420px}
+.hud b{color:#fff;font-weight:600}
+.panel{position:absolute;right:12px;top:12px;width:260px;background:rgba(14,14,22,.74);backdrop-filter:blur(6px);color:#e8e6f0;border-radius:10px;padding:10px 12px;font-size:12.5px}
+.panel label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:5px 0}
+.panel input[type=range]{width:120px}
+.panel input[type=datetime-local]{background:#0008;color:#fff;border:1px solid #fff3;border-radius:6px;font:12px var(--mono);padding:2px 4px;width:100%}
+.panel h4{margin:8px 0 2px;font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:#a9a6b8}
+.panel .btns{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.panel button,.modes button{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:4px 10px;font:500 12px var(--body);cursor:pointer}
+.panel button.on,.modes button.on{background:rgba(100,65,155,.9);border-color:#b497e6}
+.modes{position:absolute;left:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px}
+.modes button{padding:7px 13px;font-size:13px;background:rgba(14,14,22,.74)}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:#ccc;font:14px var(--mono)}
+.legend{position:absolute;right:12px;bottom:12px;color:#dde;font:11px var(--mono);background:rgba(14,14,22,.6);padding:6px 8px;border-radius:8px;display:none}
+main{max-width:1180px;margin:0 auto;padding:10px 20px 60px}
+h2{font:600 22px/1.2 var(--display);margin:34px 0 10px}
+h3{font:600 17px var(--display);margin:20px 0 6px}
+table{border-collapse:collapse;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:13.5px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 12px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.tag{display:inline-block;font:600 11px var(--mono);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.tag.calc{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.tag.data{background:color-mix(in srgb,var(--info) 18%,transparent);color:var(--info)}
+.tag.style{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)}
+.st{font:600 12px var(--mono);white-space:nowrap}
+.st.ok{color:var(--ok)} .st.no{color:var(--warn)} .st.wait{color:var(--muted)}
+.note{color:var(--muted);font-size:13.5px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:10px 0}
+.eqs .card p{margin:4px 0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+canvas.chart{width:100%;height:260px;display:block;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+select{font:13px var(--body);padding:3px 6px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+code{font:12.5px var(--mono)}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:10px 0}
+.kpi div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kpi b{display:block;font:600 20px var(--display)}
+.kpi span{color:var(--muted);font-size:12.5px}
+canvas.sky{width:100%;height:auto;aspect-ratio:12/5;display:block;border-radius:10px;border:1px solid var(--line);background:#000}
+canvas.orbit{width:100%;height:auto;aspect-ratio:1/1;max-height:560px;display:block;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.ctl{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:8px 0;font-size:13.5px}
+.ctl input[type=range]{width:180px;vertical-align:middle}
+#windows td{white-space:nowrap;font-size:12.5px}
+</style>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<header>
+  <a class="h3d-home" href="project-overview.html" target="_top" style="pointer-events:auto;display:inline-block;margin:0 0 8px;font:500 13px/1.3 'IBM Plex Sans',system-ui,sans-serif;color:#fff;text-decoration:none;background:#16131cc8;border:1px solid #ffffff3a;border-radius:8px;padding:4px 10px">← Harness 3D</a>
+  <h1>Марс: пыльное небо, полярные шапки, Фобос и Деймос, перелёт с Земли</h1>
+  <p>Положения Марса, Земли, Фобоса и Деймоса считаются в браузере Йошидой-6 (шаг 1/128 сут, как в Studio) от годовой контрольной точки <code>nbody.rs</code>, с J2 Марса. Сезон Ls и подсолнечная широта выводятся из оси вращения IAU. Небо — однократное рассеяние на пыли. Перелёт — Хоман и задача Ламберта с диаграммой «porkchop» на кеплеровских орбитах без возмущений.</p>
+</header>
+
+<div class="stage" id="stage">
+  <canvas id="view"></canvas>
+  <div class="loading" id="loading">Загрузка контрольных точек и текстуры…</div>
+  <div class="hud" id="hud"></div>
+  <div class="panel" id="panel">
+    <h4>Время</h4>
+    <input type="datetime-local" id="date" step="60">
+    <div class="btns"><button id="now">Сейчас</button><button id="play">▶ Пуск</button><button id="back">−1 сол</button><button id="fwd">+1 сол</button></div>
+    <label>Скорость, ч/с <input type="range" id="speed" min="-48" max="48" step="0.5" value="2"></label>
+    <h4>Слои</h4>
+    <label>Атмосфера (×10 по высоте) <input type="checkbox" id="atm" checked></label>
+    <label>Полярные шапки по Ls <input type="checkbox" id="caps" checked></label>
+    <label>Орбиты спутников <input type="checkbox" id="orbits" checked></label>
+    <h4>Масштаб</h4>
+    <label>Спутники × <span id="msOut">25</span><input type="range" id="mscale" min="1" max="60" step="1" value="25"></label>
+  </div>
+  <div class="modes" id="modes">
+    <button data-mode="mars" class="on">Марс</button>
+    <button data-mode="moons">Фобос и Деймос</button>
+    <button data-mode="sun">Со стороны Солнца</button>
+  </div>
+</div>
+
+<main>
+  <h2>Что здесь рассчитано, а что стилизация</h2>
+  <table>
+    <tr><th>Что</th><th>Как</th><th>Статус</th></tr>
+    <tr><td>Положения Марса, Земли, Фобоса и Деймоса</td><td>Контрольная точка года из <code>solar-data/anchors.json</code> (вывод <code>nbody.rs</code>), затем 12 тел Йошидой-6 с шагом 1/128 сут: Солнце, барицентры систем, Марс, Фобос, Деймос, J2 Марса на спутниках с реакцией.</td><td><span class="tag calc">расчёт</span></td></tr>
+    <tr><td>Вращение и наклон оси, сутки</td><td>IAU 2009: полюс α₀ = 317,68°, δ₀ = 52,89°, W = 176,63° + 350,89198226°·d. Наклон к орбите и сол выводятся из оси и орбиты.</td><td><span class="tag data">модель IAU</span> <span class="tag calc">вывод</span></td></tr>
+    <tr><td>Сезон Ls и подсолнечная широта</td><td>Угол Солнца в плоскости орбиты от точки весеннего равноденствия Марса (пересечение экватора и орбиты).</td><td><span class="tag calc">расчёт</span></td></tr>
+    <tr><td>Полярные шапки</td><td>Граница сезонной шапки CO₂ как гладкая функция Ls, по порядку величины наблюдений (до ~55° зимой, остаточная шапка ~85° летом). Это не модель конденсации.</td><td><span class="tag style">стилизация</span></td></tr>
+    <tr><td>Небо с поверхности</td><td>Однократное рассеяние в плоскопараллельном слое со сферической воздушной массой: пыль (функция Хеньи–Гринстейна по каналам R, G, B) и рэлеевское рассеяние CO₂. Многократное рассеяние — грубая изотропная добавка.</td><td><span class="tag calc">расчёт</span> <span class="tag style">параметры</span></td></tr>
+    <tr><td>Атмосфера в 3D</td><td>Свечение лимба тем же законом рассеяния, но высота слоя увеличена в 10 раз, путь луча приближённый.</td><td><span class="tag style">стилизация</span></td></tr>
+    <tr><td>Форма Фобоса и Деймоса</td><td>Трёхосные эллипсоиды с реальными полуосями и процедурными кратерами; большая ось на Марс (приливный захват). Увеличены, иначе их не видно.</td><td><span class="tag style">стилизация</span></td></tr>
+    <tr><td>Перелёт Земля–Марс</td><td>Хоман: компланарный, мгновенные импульсы. Ламберт: трёхмерные кеплеровские орбиты по оскулирующим элементам годовой контрольной точки, диаграмма «porkchop», C3, v∞, DLA. Без возмущений на дуге и без многовитковых решений.</td><td><span class="tag calc">модель</span></td></tr>
+  </table>
+
+  <h2>Небо Марса</h2>
+  <p class="note">Панорама от горизонта до 60° по высоте, Солнце в центре. Днём небо цвета ириски: пыль сильнее поглощает синий (ω синего ниже). У Солнца на закате небо голубое: частицы ~1,5 мкм рассеивают синий свет сильнее вперёд (функция рассеяния уже), чем красный.</p>
+  <div class="ctl">
+    <label>Высота Солнца <input type="range" id="sunEl" min="-3" max="60" step="0.5" value="3"> <span id="sunElOut"></span></label>
+    <label>Пыль τ <input type="range" id="tau" min="0.1" max="3" step="0.05" value="0.5"> <span id="tauOut"></span></label>
+    <button id="skyNoon">Полдень</button> <button id="skySet">Закат</button>
+  </div>
+  <canvas class="sky" id="sky" width="960" height="400"></canvas>
+
+  <h2>Фобос и Деймос</h2>
+  <table id="moonsTable"><tr><td class="st wait">…</td></tr></table>
+  <p class="note">Фобос обращается быстрее, чем вращается Марс (ниже синхронной орбиты), поэтому восходит на западе и приливом тормозится: орбита сжимается примерно на 1,8 см/год, через 30–50 млн лет он разрушится у предела Роша. Деймос — чуть выше синхронной орбиты и медленно удаляется.</p>
+
+  <h2>Перелёт Земля–Марс</h2>
+  <div class="kpi" id="hohmannKpi"></div>
+  <div class="grid2">
+    <canvas class="orbit" id="orbitChart" width="720" height="720"></canvas>
+    <div>
+      <table id="windows"><tr><td class="st wait">…</td></tr></table>
+      <p class="note">Модель: кеплеровские эллипсы Земли (барицентр Земля–Луна) и Марса, оскулирующие в контрольной точке года; компланарный перелёт; импульсы касательные. «Окно» — момент, когда Марс опережает Землю на угол φ, при котором перелёт по полуэллипсу заканчивается встречей. Реальные окна шире (недели) и смещены на 1–4 недели: орбиты эллиптические и наклонные. Оптимум — ниже, в диаграмме Ламберта.</p>
+    </div>
+  </div>
+
+  <h2>Задача Ламберта: диаграмма «porkchop»</h2>
+  <p class="note">Для каждой пары «дата старта × время перелёта» решается задача Ламберта: какая коническая дуга вокруг Солнца проходит от Земли в день старта до Марса в день прибытия ровно за это время. Скорость на дуге минус скорость планеты даёт v∞; C3 = v∞² — энергия, которую должна дать ракета-носитель. Положения Земли и Марса — трёхмерные кеплеровские орбиты по оскулирующим элементам годовой контрольной точки <code>nbody.rs</code> (наклон Марса 1,85° учтён), без возмущений и без гравитации планет на дуге. Одно решение — 0 витков, движение в ту же сторону, что Земля.</p>
+  <div class="ctl">
+    <label>Окно <select id="pcWin"></select></label>
+    <label>Цвет <select id="pcMode"><option value="c3">C3 при старте</option><option value="total">Δv: НОО → орбита Марса</option><option value="arr">v∞ у Марса</option></select></label>
+  </div>
+  <div class="grid2">
+    <div><canvas class="orbit" id="porkchop" width="720" height="720" style="cursor:crosshair"></canvas><p class="note" id="pcHover"></p></div>
+    <div><div class="kpi" id="pcKpi"></div><canvas class="orbit" id="pcOrbit" width="720" height="720"></canvas></div>
+  </div>
+  <p class="note">Два «острова» на диаграмме — траектории типа I (угол переноса меньше 180°, перелёт быстрее) и типа II (больше 180°). Между ними гребень: при угле ровно 180° плоскость дуги не определена, и любой наклон между орбитами требует огромного C3. Ромб — компланарный Хоман того же окна: он попадает на гребень, поэтому настоящие миссии стартуют в стороне от него.</p>
+  <table id="lambertWins"><tr><td class="st wait">…</td></tr></table>
+
+  <h2>Уравнения</h2>
+  <div class="eqs grid2">
+    <div class="card"><b>Движение тел и J2 Марса</b>
+      <p>$$\ddot{\mathbf r}_i=\sum_{j\ne i}\frac{GM_j(\mathbf r_j-\mathbf r_i)}{|\mathbf r_j-\mathbf r_i|^3}+\tfrac32 J_2\frac{GM_♂ R^2}{r^5}\Big[\big(5\tfrac{z^2}{r^2}-1\big)\mathbf r-2z\hat{\mathbf k}\Big]$$</p>
+      <p class="note">J2 = 1960,5·10⁻⁶ поворачивает узел орбиты Фобоса на ≈ 0,44° в сутки. Рассчитано.</p></div>
+    <div class="card"><b>Сутки и сезон</b>
+      <p>$$P_{sid}=\frac{360^\circ}{\dot W},\qquad \frac1{P_{sol}}=\frac1{P_{sid}}-\frac1{P_{orb}}$$</p>
+      <p>$$\hat{\mathbf e}_{\Upsilon}=\frac{\hat{\mathbf p}\times\mathbf h}{|\hat{\mathbf p}\times\mathbf h|},\quad L_s=\operatorname{atan2}\big((\hat{\mathbf e}_\Upsilon\times\hat{\mathbf s})\cdot\hat{\mathbf h},\ \hat{\mathbf e}_\Upsilon\cdot\hat{\mathbf s}\big)$$</p>
+      <p class="note">p̂ — ось вращения, h — момент орбиты, ŝ — направление на Солнце. Подсолнечная широта: arcsin(p̂·ŝ).</p></div>
+    <div class="card"><b>Небо: однократное рассеяние</b>
+      <p>$$I_c=\frac{F_c}{4\pi}\,\frac{\sum_k \omega_{k,c}\,\tau_{k,c}\,P_{k,c}(\Theta)}{\tau_c}\;m\,\frac{e^{-\tau_c m_0}-e^{-\tau_c m}}{m-m_0}$$</p>
+      <p>$$P_{HG}(\Theta)=\frac{1-g^2}{(1+g^2-2g\cos\Theta)^{3/2}},\qquad P_R=\tfrac34(1+\cos^2\Theta),\quad \tau_R\propto\lambda^{-4}$$</p>
+      <p>$$m(z)=\sqrt{(\tfrac RH\cos z)^2+2\tfrac RH+1}-\tfrac RH\cos z$$</p>
+      <p class="note">m, m₀ — воздушные массы луча зрения и Солнца в сферическом слое высоты H.</p></div>
+    <div class="card"><b>Перелёт Хомана</b>
+      <p>$$\Delta v_1=\sqrt{\frac{\mu}{r_1}}\Big(\sqrt{\frac{2r_2}{r_1+r_2}}-1\Big),\quad \Delta v_2=\sqrt{\frac{\mu}{r_2}}\Big(1-\sqrt{\frac{2r_1}{r_1+r_2}}\Big)$$</p>
+      <p>$$t_H=\pi\sqrt{\frac{(r_1+r_2)^3}{8\mu}},\qquad \varphi=\pi-n_♂ t_H,\qquad T_{syn}=\Big(\frac1{T_\oplus}-\frac1{T_♂}\Big)^{-1}$$</p>
+      <p>$$\Delta v_{LEO}=\sqrt{v_\infty^2+\frac{2\mu_\oplus}{r}}-\sqrt{\frac{\mu_\oplus}{r}}\quad(\text{эффект Оберта})$$</p></div>
+    <div class="card"><b>Задача Ламберта (универсальные переменные)</b>
+      <p>$$A=\sin\Delta\theta\sqrt{\frac{r_1r_2}{1-\cos\Delta\theta}},\qquad y(z)=r_1+r_2+A\,\frac{zS(z)-1}{\sqrt{C(z)}}$$</p>
+      <p>$$\sqrt{\mu}\,\Delta t=\Big(\frac{y}{C}\Big)^{3/2}S+A\sqrt y,\qquad C(z)=\frac{1-\cos\sqrt z}{z},\ S(z)=\frac{\sqrt z-\sin\sqrt z}{z^{3/2}}$$</p>
+      <p>$$f=1-\frac{y}{r_1},\quad g=A\sqrt{\frac{y}{\mu}},\quad \dot g=1-\frac{y}{r_2},\qquad \mathbf v_1=\frac{\mathbf r_2-f\mathbf r_1}{g},\ \mathbf v_2=\frac{\dot g\mathbf r_2-\mathbf r_1}{g}$$</p>
+      <p>$$C_3=|\mathbf v_1-\mathbf v_\oplus|^2,\qquad v_{\infty,♂}=|\mathbf v_2-\mathbf v_♂|$$</p>
+      <p class="note">z &gt; 0 — эллипс, z &lt; 0 — гипербола. Правая часть монотонна по z на (−∞, 4π²), поэтому корень находится делением пополам. Рассчитано.</p></div>
+    <div class="card"><b>Синхронная орбита и судьба Фобоса</b>
+      <p>$$r_{sync}=\Big(\frac{GM_♂P_{sid}^2}{4\pi^2}\Big)^{1/3}\approx 20\,430\ \text{км}$$</p>
+      <p class="note">Фобос на 9 376 км — ниже, Деймос на 23 463 км — выше. Знак приливного момента у них разный.</p></div>
+  </div>
+
+  <h2>Проверка</h2>
+  <table id="checks"><tr><td class="st wait">…</td><td>Считается после загрузки.</td></tr></table>
+
+  <h2>Как улучшить</h2>
+  <table>
+    <tr><th>Улучшение</th><th>Как проверить</th></tr>
+    <tr><td>Эфемерида DE440 или интегратор вместо оскулирующих кеплеровских элементов в диаграмме Ламберта; многовитковые решения.</td><td>Минимумы C3 окон 2026–2035 совпадают с NASA Mission Design Handbook до 0,1 км²/с² и 2 суток; сейчас ориентир только по порядку (8–12 км²/с²).</td></tr>
+    <tr><td>Многократное рассеяние (метод дискретных ординат) и измеренные ω(λ), g(λ) пыли.</td><td>Цвет неба против калиброванных снимков Mastcam-Z при известном τ: отношение синего к красному у Солнца и в зените в пределах 10 %.</td></tr>
+    <tr><td>Модель шапок по Ls из наблюдений MOC/TES (кривые отступания Джеймса).</td><td>Граница шапки при Ls = 30°, 60°, 90° совпадает с опубликованными кривыми до 2° широты.</td></tr>
+    <tr><td>Вековое ускорение Фобоса (приливный член) в <code>nbody.rs</code>.</td><td>Дрейф долготы Фобоса за 100 лет ≈ ½·ṅ·t² совпадает с измеренным (ṅ ≈ 1,27·10⁻³ °/год²) до 10 %.</td></tr>
+    <tr><td>Модель вращения IAU 2015 с периодическими членами и прецессией оси.</td><td>Подсолнечная точка против JPL Horizons (target 499) до 0,01°.</td></tr>
+    <tr><td>Карта MOLA (рельеф) и альбедо TES вместо одной текстуры.</td><td>Олимп и Эллада на 18,65° с. ш. 226,2° в. д. и 42,4° ю. ш. 70,5° в. д. в выбранной проекции.</td></tr>
+  </table>
+
+  <p class="note" style="margin-top:24px">Текстура Марса — Solar System Scope, CC BY 4.0 (<code>crates/harness_ide/assets/solar/3.jpg</code>). Данные: <code>crates/harness_ide/assets/solar/anchors.bin</code>, GM и J2 — JPL DE440; вращение — IAU WGCCRE 2009; периоды спутников — <code>crates/harness_ide/src/solar/satellites.rs</code>. Время — TDB (≈ UTC + 69 с). <a href="project-overview.html">← Обзор проекта</a></p>
+</main>
+
+<script>/* back link: in the artifact the overview page is index.html */
+if (!/^(127\.0\.0\.1|localhost)$/.test(location.hostname) && location.protocol !== 'file:') document.querySelectorAll('a[href="project-overview.html"]').forEach((a) => a.href = 'index.html');</script>
+<script type="module" src="planet-mars.js"></script>
+</body>
+</html>

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Уран — планета «на боку»</title>
+<meta name="claude:search" content="Уран в 3D: наклон оси 97,8°, сезоны по 21 году, освещённость полюсов по орбите из интегратора Harness 3D, тёмные кольца ε, α, β с реальными радиусами, спутники Миранда, Ариэль, Умбриэль, Титания, Оберон. Уравнения KaTeX, проверки и блок «Как улучшить».">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<style>
+:root{
+  --bg:#f6f5f8; --surface:#ffffff; --ink:#26242b; --muted:#6b6874; --line:#dedce4;
+  --accent:#2f7f8f; --ok:#176b65; --warn:#b7791f; --info:#245a91; --bad:#b3261e;
+  --display:'Fraunces',Georgia,serif; --body:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#14171b; --surface:#1d2127; --ink:#e9eef1; --muted:#97a1a8; --line:#313840;
+  --accent:#7fd0dc; --ok:#4fc0b6; --warn:#e0a94a; --info:#7fb3ea; --bad:#ff8a80; color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--body)}
+header{max-width:1180px;margin:0 auto;padding:18px 20px 10px}
+header h1{font:600 28px/1.15 var(--display);margin:6px 0 4px}
+header p{margin:0;color:var(--muted);max-width:900px}
+.home{display:inline-block;font:500 13px/1.3 var(--body);color:var(--accent);text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:4px 10px;background:var(--surface)}
+.stage{position:relative;height:min(78vh,760px);min-height:460px;background:#000;overflow:hidden}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.hud{position:absolute;left:14px;top:12px;color:#e6f4f6;font:12px/1.5 var(--mono);text-shadow:0 1px 3px #000;pointer-events:none}
+.hud b{color:#fff;font-weight:600}
+.panel{position:absolute;right:12px;top:12px;width:268px;background:rgba(10,16,22,.74);backdrop-filter:blur(6px);color:#e6eef0;border-radius:10px;padding:10px 12px;font-size:12.5px}
+.panel label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0}
+.panel input[type=range]{width:136px}
+.panel h4{margin:6px 0 2px;font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:#9fb3ba}
+.panel .row{display:flex;flex-wrap:wrap;gap:4px 10px}
+.panel .row label{margin:0}
+.panel button{background:#2f7f8f;color:#fff;border:0;border-radius:6px;padding:4px 9px;font:500 12px var(--body);cursor:pointer}
+.panel select{font:12px var(--body)}
+.label{position:absolute;left:0;top:0;transform:translate(-50%,-100%);color:#fff;font:600 11.5px/1.2 var(--body);text-shadow:0 1px 3px #000,0 0 8px #000;white-space:nowrap;pointer-events:none;padding-bottom:4px}
+.label small{display:block;font:400 10px var(--mono);opacity:.8}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:#ccc;font:14px var(--mono)}
+main{max-width:1180px;margin:0 auto;padding:10px 20px 60px}
+h2{font:600 22px/1.2 var(--display);margin:30px 0 10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:10px 0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+table{border-collapse:collapse;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:13.5px}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 11.5px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+td.n{font-family:var(--mono);font-size:12.5px;white-space:nowrap}
+.tag{display:inline-block;font:600 11px var(--mono);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.tag.calc{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.tag.data{background:color-mix(in srgb,var(--info) 18%,transparent);color:var(--info)}
+.tag.style{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)}
+.st{font:600 12px var(--mono);white-space:nowrap}
+.st.ok{color:var(--ok)} .st.no{color:var(--bad)} .st.wait{color:var(--muted)}
+.note{color:var(--muted);font-size:13.5px}
+.eq{overflow-x:auto;padding:4px 0}
+canvas.chart{width:100%;height:300px;display:block;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+code{font:12.5px var(--mono)}
+footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:var(--muted);font-size:12.5px}
+</style>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<header>
+  <a class="home" href="project-overview.html" target="_top">← Harness 3D</a>
+  <h1>Уран — планета «на боку»</h1>
+  <p>Ось наклонена на 97,8°, поэтому за 84 года орбиты каждый полюс 42 года освещён и 42 года в темноте, а сезон длится около 21 года. Направление на Солнце берётся из контрольных точек интегратора Studio (Йошида 6-го порядка), ось из NAIF pck00011, периоды спутников из <code>satellites.rs</code>.</p>
+</header>
+
+<div class="stage" id="stage">
+  <div class="loading" id="loading">Загрузка текстуры и орбиты…</div>
+  <div class="hud" id="hud"></div>
+  <div class="panel">
+    <h4>Время</h4>
+    <label>Год <input type="range" id="year" min="1820" max="2180" step="0.1" value="2026.96"></label>
+    <label>Скорость <select id="speed">
+      <option value="0">пауза</option>
+      <option value="0.0417">1 ч/с</option>
+      <option value="1" selected>1 сут/с</option>
+      <option value="30">30 сут/с</option>
+      <option value="365.25">1 год/с</option>
+      <option value="1826">5 лет/с</option>
+    </select></label>
+    <div class="row"><button id="b1986">1986 Вояджер</button><button id="b2007">2007 равноденствие</button><button id="b2030">2030 солнцестояние</button></div>
+    <h4>Показать</h4>
+    <div class="row">
+      <label><input type="checkbox" id="cRings" checked> кольца</label>
+      <label><input type="checkbox" id="cMoons" checked> спутники</label>
+      <label><input type="checkbox" id="cOrbits" checked> орбиты</label>
+      <label><input type="checkbox" id="cAxis" checked> ось и экватор</label>
+      <label><input type="checkbox" id="cLabels" checked> подписи</label>
+    </div>
+    <label>Кольца ярче <input type="range" id="ringGain" min="1" max="12" step="0.5" value="5"></label>
+    <h4>Вид</h4>
+    <div class="row"><button id="vSun">от Солнца</button><button id="vSide">сбоку</button><button id="vMoons">система спутников</button></div>
+  </div>
+</div>
+
+<main>
+  <h2>Освещённость по широтам за 4 оборота</h2>
+  <p class="note">Каждая клетка — среднесуточный поток солнечной энергии на горизонтальную площадку на верхней границе атмосферы. По горизонтали год, по вертикали планетоцентрическая широта (север по IAU). Белая линия — подсолнечная широта, вертикальная — выбранный год. Видно, что полюса получают за год больше энергии, чем экватор: это следствие наклона больше 54°. <span class="tag calc">рассчитано</span> по орбите интегратора и оси pck00011.</p>
+  <canvas class="chart" id="heat" style="height:340px"></canvas>
+  <div class="cols">
+    <div class="card"><b>Годовая сумма по широтам</b><p class="note" style="margin:4px 0">Среднее за оборот 2007–2091, Вт/м². <span class="tag calc">рассчитано</span></p><canvas class="chart" id="annual" style="height:220px"></canvas></div>
+    <div class="card" id="seasons"></div>
+  </div>
+
+  <h2>Уравнения</h2>
+  <div class="cols">
+    <div class="card">
+      <b>Подсолнечная широта</b> <span class="tag calc">рассчитано</span>
+      <div class="eq" data-tex="\sin\delta_\odot = \hat{\mathbf p}\cdot\hat{\mathbf s},\qquad \hat{\mathbf s} = -\frac{\mathbf r_\odot(t)}{|\mathbf r_\odot(t)|}"></div>
+      <p class="note">p̂ — северный полюс Урана по IAU (α = 257,311°, δ = −15,175°, переведён в эклиптику J2000), r(t) — гелиоцентрическое положение из интегратора. Наклон оси ε = arccos(−p̂·n̂<sub>орб</sub>), где n̂<sub>орб</sub> — нормаль к плоскости орбиты из тех же точек, а −p̂ — полюс по правилу правой руки (вращение ретроградное). Получается 97,77°.</p>
+    </div>
+    <div class="card">
+      <b>Среднесуточная инсоляция</b> <span class="tag calc">рассчитано</span>
+      <div class="eq" data-tex="\bar Q(\varphi) = \frac{S_0}{\pi r^2}\left(h_0\sin\varphi\sin\delta_\odot + \cos\varphi\cos\delta_\odot\sin h_0\right),\quad \cos h_0 = -\tan\varphi\tan\delta_\odot"></div>
+      <p class="note">S₀ = 1361 Вт/м² на 1 а. е., r в а. е. Полярный день: h₀ = π, полярная ночь: Q̄ = 0. На Уране r ≈ 18,3–20,1 а. е., поэтому поток в 340–400 раз меньше земного.</p>
+    </div>
+    <div class="card">
+      <b>Третий закон Кеплера по спутникам</b> <span class="tag calc">рассчитано</span>
+      <div class="eq" data-tex="GM_\text{сист} = \frac{4\pi^2 a^3}{T^2}"></div>
+      <p class="note">Из a (JPL) и T (<code>satellites.rs</code>) каждый спутник «взвешивает» Уран. Сравниваем с GM системы из <code>nbody.rs</code>. Расхождение показывает точность входных элементов.</p>
+    </div>
+    <div class="card">
+      <b>Прецессия узла орбиты от J₂</b> <span class="tag calc">рассчитано</span>
+      <div class="eq" data-tex="\dot\Omega = -\frac32\, n\, J_2\left(\frac{R}{a}\right)^2\cos i"></div>
+      <p class="note">Сплюснутость Урана (J₂ = 3341,29·10⁻⁶ из <code>nbody.rs</code>) держит кольца и спутники в плоскости экватора. Для кольца ε период прецессии узла — <b id="precEps">…</b> суток. Перицентр прецессирует так же быстро, и эллиптическое кольцо держит форму только благодаря самогравитации.</p>
+    </div>
+  </div>
+
+  <h2>Кольца</h2>
+  <p class="note">Тринадцать известных колец, здесь 12 с измеренными радиусами. Узкие кольца шириной 1–10 км и кольцо ε (20–96 км, эксцентричное) чёрные: альбедо около 2%. В 3D ширина узких колец увеличена до 120 км, чтобы их было видно. Это <span class="tag style">стилизация</span>, радиусы <span class="tag data">данные</span>.</p>
+  <table id="rings"></table>
+
+  <h2>Спутники</h2>
+  <p class="note">Орбиты лежат в плоскости экватора Урана, поэтому спутники тоже «лежат на боку». Расстояния в 3D в масштабе, размеры тел увеличены в 6 раз <span class="tag style">стилизация</span>. Начальные фазы условны, как в <code>satellites.rs</code>.</p>
+  <table id="moons"></table>
+
+  <h2>Как улучшить</h2>
+  <p class="note">Каждый пункт — что сделать и как проверить. Таблица ниже выполняет проверки текущей версии прямо в браузере.</p>
+  <table id="checks"></table>
+  <div class="card">
+    <ol style="margin:0;padding-left:20px">
+      <li><b>Фазы спутников по эфемеридам.</b> Взять положения из JPL Horizons (уже есть в <code>horizons.rs</code> для года 0) и интегратора. <i>Проверка:</i> на 24.01.1986 положения Миранды по снимкам Вояджера совпадают в пределах 1°.</li>
+      <li><b>Эксцентриситет и наклон колец.</b> Кольцо ε имеет e = 0,0079 и ширину 20–96 км от перицентра к апоцентру. <i>Проверка:</i> ширина в 3D растёт линейно с радиусом от перицентра, как у French 1991.</li>
+      <li><b>Атмосфера.</b> Метановое поглощение красного цвета, полярная дымка («капюшон» у освещённого полюса), рэлеевское рассеяние. <i>Проверка:</i> цвет диска в фазе 0° совпадает со снимком HST в фильтрах F467M/F547M.</li>
+      <li><b>Тени колец и планеты.</b> Тень Урана на кольцах и колец на диске через shadow map. <i>Проверка:</i> в 2007 году (равноденствие) тень колец на диске сужается до линии.</li>
+      <li><b>Сезонный цикл на Rust.</b> Перенести формулы инсоляции в крейт и сравнить с этой страницей. <i>Проверка:</i> те же значения до 10⁻⁹ на сетке 1° × 1 год.</li>
+    </ol>
+  </div>
+
+  <h2>Что рассчитано, а что стилизация</h2>
+  <table>
+    <tr><th>Элемент</th><th>Статус</th><th>Источник</th></tr>
+    <tr><td>Положение Урана и направление на Солнце, 1820–2180</td><td><span class="tag calc">рассчитано</span></td><td>интегратор Studio, <code>planet-data/uranus/orbit.json</code></td></tr>
+    <tr><td>Ориентация оси, вращение 17,24 ч ретроградно</td><td><span class="tag data">данные</span></td><td>NAIF pck00011, Voyager 2</td></tr>
+    <tr><td>Подсолнечная широта, инсоляция, полярный день и ночь</td><td><span class="tag calc">рассчитано</span></td><td>формулы выше</td></tr>
+    <tr><td>Радиусы колец, большие полуоси, периоды спутников</td><td><span class="tag data">данные</span></td><td>French 1991, JPL SSD, <code>satellites.rs</code></td></tr>
+    <tr><td>GM из спутников, прецессия от J₂</td><td><span class="tag calc">рассчитано</span></td><td>III закон Кеплера, J₂ из <code>nbody.rs</code></td></tr>
+    <tr><td>Ширина узких колец, размеры спутников, начальные фазы, цвет диска</td><td><span class="tag style">стилизация</span></td><td>для наглядности</td></tr>
+  </table>
+</main>
+<footer>Текстура Урана: Solar System Scope, CC BY 4.0 (solarsystemscope.com/textures). three.js 0.160, KaTeX 0.16.11. Код сцены: <code>docs/planet-uranus.js</code>.</footer>
+
+<script>/* back link: in the artifact the overview page is index.html */
+if (!/^(127\.0\.0\.1|localhost)$/.test(location.hostname) && location.protocol !== 'file:') document.querySelectorAll('a[href="project-overview.html"]').forEach((a) => a.href = 'index.html');</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script type="module" src="planet-uranus.js"></script>
+</body>
+</html>

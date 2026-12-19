@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harness 3D</title>
+<meta name="claude:search" content="Обзор проекта Harness 3D: платформа для производства мебели на 3D-принтерах, независимая от производителя оборудования. Страница показывает цель, интерактивные 3D-модели двигателей и мебели с переключателем, архитектуру, состав Rust-крейтов, что реализовано и что пока только предложено, а также цели пилота. Похожа на README-витрину или технический one-pager.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a technical one-pager. Left-aligned reading column, a ruled "spec sheet" rhythm,
+   violet = product identity, teal = measured/implemented, amber = decision gate, blue = economics. */
+:root{
+  --bg:#f6f5f8; --surface:#ffffff; --ink:#26242b; --muted:#6b6874; --line:#dedce4;
+  --accent:#64419b; --ok:#176b65; --warn:#b7791f; --info:#245a91;
+  --display:'Fraunces',Georgia,serif; --body:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#17151b; --surface:#201e26; --ink:#ece9f1; --muted:#9a97a6; --line:#34313d;
+  --accent:#b497e6; --ok:#4fc0b6; --warn:#e0a94a; --info:#7fb3ea; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#17151b; --surface:#201e26; --ink:#ece9f1; --muted:#9a97a6; --line:#34313d;
+  --accent:#b497e6; --ok:#4fc0b6; --warn:#e0a94a; --info:#7fb3ea; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body)}
+main{max-width:920px;margin:0 auto;padding:40px 20px 64px;display:flex;flex-direction:column;gap:44px}
+h1,h2{font-family:var(--display);font-weight:600;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,6vw,52px);line-height:1.05}
+h2{font-size:26px;margin-bottom:6px}
+p{margin:0}
+.lead{font-size:19px;max-width:62ch;margin-top:14px}
+.meta{font:13px var(--mono);color:var(--muted);margin-top:18px;display:flex;flex-wrap:wrap;gap:6px 18px}
+.sub{color:var(--muted);max-width:65ch;margin-bottom:18px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.tag{font:500 12px var(--mono);text-transform:uppercase;letter-spacing:.04em}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.info{color:var(--info)}.acc{color:var(--accent)}
+.status .card{border-top:3px solid var(--line)}
+.status .a{border-top-color:var(--ok)}.status .b{border-top-color:var(--warn)}.status .c{border-top-color:var(--info)}
+.status ul{margin:10px 0 0;padding-left:18px}.status li{margin:4px 0}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:var(--body);fill:var(--ink)}
+.node{fill:var(--surface);stroke:var(--line)}
+.row{display:grid;grid-template-columns:130px 1fr 64px;gap:12px;align-items:center;padding:5px 0;font-size:14px}
+.row .name{font-family:var(--mono);font-size:13px}
+.bar{height:12px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.row .n{font:13px var(--mono);text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
+th{font:500 12px var(--mono);text-transform:uppercase;color:var(--muted)}
+td.r,th.r{text-align:right}
+.scroll{overflow-x:auto}
+.quiz{border-left:3px solid var(--warn);padding:4px 0 4px 14px;margin-top:16px}
+details summary{cursor:pointer;color:var(--accent);font-weight:500}
+a{color:var(--accent)}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.fig{margin:0;display:flex;flex-direction:column;gap:8px}
+.fig img{width:100%;height:auto;border-radius:8px;border:1px solid var(--line);display:block;background:#111}
+.fig figcaption{font-size:14px;color:var(--muted)}
+.fig figcaption b{color:var(--ink)}
+.proj{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.proj .card{display:flex;flex-direction:column;gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:500 12px var(--mono);padding:2px 8px;border:1px solid var(--line);border-radius:999px;color:var(--muted)}
+.chip.ok{color:var(--ok);border-color:var(--ok)}.chip.warn{color:var(--warn);border-color:var(--warn)}
+.eq{font:14px/1.7 var(--mono);overflow-x:auto;white-space:pre}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tab,.btn{font:500 14px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:600}
+.tab:focus-visible,.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.viewer{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(240px,1fr);gap:16px;align-items:start}
+@media(max-width:760px){.viewer{grid-template-columns:1fr}}
+#stage{position:relative;aspect-ratio:4/3;background:#14131a;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+#gl,#poster{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
+#gl-status{position:absolute;left:12px;bottom:10px;font:12px var(--mono);color:#aab}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#info h3{font:600 20px var(--display);margin:0 0 6px}
+#info p{margin:0 0 10px}
+.hint{font:12px var(--mono);color:var(--muted);margin-top:12px}
+.plan{counter-reset:p;display:flex;flex-direction:column;gap:12px;padding:0;list-style:none;margin:0}
+.plan li{counter-increment:p;display:grid;grid-template-columns:36px 1fr;gap:12px}
+.plan li::before{content:counter(p);font:600 14px var(--mono);color:var(--accent);border:1px solid var(--line);border-radius:50%;width:32px;height:32px;display:grid;place-items:center}
+.plan h4{margin:0 0 4px;font-size:16px}
+.plan dl{margin:0;display:grid;grid-template-columns:90px 1fr;gap:2px 10px;font-size:14px}
+.plan dt{color:var(--muted);font:12px var(--mono);padding-top:2px}.plan dd{margin:0}
+footer{color:var(--muted);font-size:14px}
+@media(max-width:480px){.row{grid-template-columns:96px 1fr 52px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<main>
+
+<header>
+  <div class="tag acc">Rust · 3D-печать · металл · лазер</div>
+  <h1>Harness 3D</h1>
+  <p class="lead">Собственная AI-ориентированная платформа проектирования и производства физических изделий, независимая от производителя оборудования. Первая вертикаль — мебель: на 3D-печати мебели ставятся первые эксперименты. Затем платформа переходит к печати электродвигателей и более сложных объектов, включая порошковую металлургию и лазерные методы. При смене машины или технологии модель изделия, история решений, правила проверки AI и расчёт себестоимости остаются прежними.</p>
+  <div class="meta"><span>Состояние на 18.12.2026</span><span>15 крейтов в Cargo workspace</span><span>204 коммита</span><span>Сейчас: эксперименты на мебели</span><span>Затем: двигатели и сложные объекты</span></div>
+</header>
+
+<nav id="hub-nav" aria-label="Разделы">
+  <a href="#overview" class="hn-home">Обзор</a>
+  <span class="hn-group"><a href="#objects">Производство</a><a href="#pilot">Пилот</a></span>
+  <span class="hn-group"><a href="#earth">Земля</a><a href="#cities">Города</a><a href="#atmosphere-3d">Атмосфера</a></span>
+  <span class="hn-group"><a href="#solar-3d">Солнечная система</a><a href="#planets">Планеты</a><a href="#galaxy-bh">Галактика</a></span>
+  <span class="hn-group"><a href="#math">Математика</a><a href="#crates">Код</a></span>
+  <button type="button" class="hn-search" data-hub-search>Все страницы <kbd>/</kbd></button>
+</nav>
+
+<section id="overview">
+<style>
+#hub-nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;font:500 14px var(--body)}
+#hub-nav a{color:var(--ink);text-decoration:none}
+#hub-nav a:hover{color:var(--accent)}
+#hub-nav .hn-home{font-weight:600;color:var(--accent)}
+#hub-nav .hn-group{display:flex;gap:12px;padding-left:18px;border-left:1px solid var(--line)}
+#hub-nav .hn-search{margin-left:auto;font:500 13px var(--body);color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer}
+#hub-nav kbd{font:12px var(--mono);border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-left:6px}
+.hub-ladder{display:flex;align-items:stretch;gap:0;overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.hub-ladder a{flex:1;min-width:120px;padding:12px 14px;text-decoration:none;color:var(--ink);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+.hub-ladder a:last-child{border-right:0}
+.hub-ladder a:hover{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.hub-ladder b{font:600 15px var(--display)}
+.hub-ladder small{font:12px var(--mono);color:var(--muted)}
+#hub-map{display:grid;gap:22px;margin-top:22px}
+.hub-head{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+.hub-head h3{margin:0;font:600 19px var(--display)}
+.hub-dot{width:10px;height:10px;border-radius:50%;background:var(--hue);align-self:center}
+.hub-scale{font:12px var(--mono);color:var(--muted)}
+.hub-count{margin-left:auto;font:12px var(--mono);color:var(--muted)}
+.hub-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.hub-card{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);text-decoration:none;position:relative;transition:border-color .15s,transform .15s}
+.hub-card:hover,.hub-card:focus-visible{border-color:var(--hue);transform:translateY(-1px);outline:none}
+.hub-thumb{flex:none;width:56px;height:56px;border-radius:8px;background:#14131a center/cover no-repeat;display:grid;place-items:center;font:600 22px var(--display);color:#fff}
+.hub-thumb.round{border-radius:50%;background-size:200% 100%;box-shadow:inset -10px -6px 16px rgba(0,0,0,.55)}
+.hub-thumb.blank{background:linear-gradient(135deg,var(--hue),#14131a)}
+.hub-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.hub-text b{font-size:15px}
+.hub-text small{font-size:13px;color:var(--muted);line-height:1.35}
+.hub-open{position:absolute;top:8px;right:10px;font-size:12px;color:var(--muted)}
+#hub-viewer{width:min(1400px,96vw);height:92vh;max-height:92vh;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);overflow:hidden}
+#hub-viewer[open]{display:flex;flex-direction:column}
+#hub-viewer::backdrop,#hub-palette::backdrop{background:rgba(8,8,12,.6)}
+.hv-bar{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.hv-bar b{flex:1;font:600 16px var(--display);text-align:center}
+.hv-btn{font:500 13px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;text-decoration:none}
+#hv-frame{flex:1;width:100%;border:0;background:#03040a}
+#hub-palette{width:min(560px,94vw);padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink)}
+.hp-label{font:600 16px var(--display)}
+#hp-q{width:100%;margin:10px 0;padding:10px 12px;font:15px var(--body);border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
+#hp-list{display:flex;flex-direction:column;gap:4px;max-height:50vh;overflow:auto}
+.hp-item{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:8px 10px;border:1px solid transparent;border-radius:8px;background:none;color:var(--ink);font:14px var(--body);cursor:pointer}
+.hp-item small{color:var(--muted)}
+.hp-item:hover,.hp-item:focus-visible,.hp-item.on{border-color:var(--line);background:var(--surface)}
+.hp-hint{font:12px var(--mono);color:var(--muted);margin:8px 0 0}
+@media(max-width:600px){#hub-nav .hn-group{padding-left:0;border-left:0}.hub-ladder a{min-width:110px}}
+@media(prefers-reduced-motion:reduce){.hub-card{transition:none}}
+</style>
+  <h2>Обзор с высоты</h2>
+  <p class="sub">Весь проект на одной карте: от столика в 33 см до галактики в 30 кпк. На каждом масштабе работает один движок на Rust и одни уравнения. Нажмите карточку, и страница откроется поверх главной. Стрелки в её шапке листают страницы, клавиша <kbd style="font:12px var(--mono)">/</kbd> открывает поиск.</p>
+  <div class="hub-ladder" aria-label="Шкала масштабов">
+    <a href="#objects"><small>0,33 м</small><b>Изделие</b></a>
+    <a href="#cities"><small>10–80 км</small><b>Город</b></a>
+    <a href="#earth"><small>12 742 км</small><b>Земля</b></a>
+    <a href="#solar-3d"><small>60 а. е.</small><b>Солнечная система</b></a>
+    <a href="#galaxy-bh"><small>30 кпк</small><b>Галактика</b></a>
+    <a href="#math"><small>везде</small><b>Уравнения</b></a>
+  </div>
+  <div id="hub-map"></div>
+</section>
+
+<section id="earth">
+  <h2>Планета Земля</h2>
+  <p class="sub">Один глобус для всех разделов: облака, ветер и циклоны по снимку NOAA GFS, день и ночь по положению Солнца, ночные огни. Клик по городу — полёт из космоса и переход на его 3D-страницу.</p>
+  <iframe src="earth.html" title="Планета Земля: глобус с городами и атмосферой" loading="lazy" allowfullscreen style="width:100%;height:760px;border:1px solid var(--line);border-radius:10px;background:#000;display:block"></iframe>
+  <div id="hub" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:14px"></div>
+  <script>
+  {
+    // Навигация по всем разделам. Города берутся из earth-data/cities.json (поле page = страница опубликована).
+    const S = [
+      ['Планета Земля', '#earth', 'Глобус: облака, ветер, циклоны, день и ночь, полёт к городам'],
+      ['Атмосфера и ветер +24 ч', '#atmosphere-3d', 'Поля GFS, вихри, до 2 млн частиц; часы +1…+24 — кинематика, не прогноз GFS'],
+      ['Магнитосфера и вспышки', '#magnetosphere', 'Солнечный ветер, ударная волна, магнитопауза Шуэ, удар CME и сияния; снимок NOAA SWPC'],
+      ['Прогноз растительности', 'vegetation.html', 'Кофе в Трес-Понтас: NDVI/NDRE, почва и осадки, прогноз на 2–9 недель с проверкой на 26 сезонах'],
+      ['3D-города', '#cities', 'Здания и рельеф городов в 3D'],
+      ['Солнечная система', '#solar-3d', 'Свой N-тел интегратор на Rust'],
+      ['Планета и галактика', '#planet', 'От рельефа Земли до Млечного Пути'],
+      ['Математика', '#math', 'Уравнения и компилятор LaTeX → Rust'],
+      ['3D-объекты', '#objects', 'Мебель, рентген, БЕЛАЗ'],
+      ['Двигатели', '#engines', 'Моторы, стенды, физика'],
+      ['Пилот', '#pilot', 'Критерии пилота'],
+      ['Код', '#crates', 'Крейты Cargo workspace'],
+    ];
+    const hub = document.getElementById('hub');
+    const tile = (t, href, d) => {
+      const a = document.createElement(href ? 'a' : 'div');
+      if (href) a.href = href;
+      a.style.cssText = 'display:block;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);text-decoration:none' + (href ? '' : ';opacity:.6');
+      const b = document.createElement('b'); b.textContent = t; b.style.display = 'block';
+      const s = document.createElement('span'); s.textContent = d; s.style.cssText = 'color:var(--muted);font-size:13px';
+      a.append(b, s); hub.append(a);
+    };
+    S.forEach(x => tile(...x));
+    fetch('earth-data/cities.json').then(r => r.json()).then(cs => cs.forEach(c =>
+      tile('Город: ' + c.name, c.page ? 'city-' + c.id + '.html' : '', c.page ? '3D-страница города' : 'страница готовится'))).catch(() => {});
+  }
+  </script>
+</section>
+
+<section>
+  <h2>Цикл от модели до контроля качества</h2>
+  <p class="sub">Конструктор и технолог задают ревизию изделия. AI предлагает варианты с обоснованием, профиль принтера отсекает недопустимые. Выбирает человек. Результаты печати возвращаются в следующий расчёт.</p>
+  <div class="card">
+  <svg viewBox="0 0 860 250" role="img" aria-label="Цикл: ревизия изделия, варианты, проверка допустимости, сравнение, выбор оператора, печать, история производства, возврат к AI">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#92979b"/></marker></defs>
+    <g stroke="#92979b" stroke-width="1.5" fill="none" marker-end="url(#ar)">
+      <path d="M150 60H196"/><path d="M326 60H372"/><path d="M502 60H548"/><path d="M678 60H724"/>
+      <path d="M789 90V150"/><path d="M724 180H678"/><path d="M548 180H502"/>
+      <path d="M437 150V95" stroke-dasharray="4 4"/>
+      <path d="M262 150V95" stroke-dasharray="4 4"/>
+    </g>
+    <g font-size="14" font-weight="600" text-anchor="middle">
+      <rect x="20" y="30" width="130" height="60" rx="12" fill="#64419b"/><text x="85" y="56" style="fill:#fff">Ревизия</text><text x="85" y="74" style="fill:#fff">изделия</text>
+      <rect class="node" x="196" y="30" width="130" height="60" rx="12"/><text x="261" y="56">Варианты</text><text x="261" y="74">производства</text>
+      <rect x="372" y="30" width="130" height="60" rx="12" fill="#b7791f"/><text x="437" y="56" style="fill:#fff">Печать</text><text x="437" y="74" style="fill:#fff">допустима?</text>
+      <rect x="548" y="30" width="130" height="60" rx="12" fill="#245a91"/><text x="613" y="56" style="fill:#fff">Сравнение:</text><text x="613" y="74" style="fill:#fff">время, цена</text>
+      <rect class="node" x="724" y="30" width="130" height="60" rx="12"/><text x="789" y="56">Выбор</text><text x="789" y="74">оператора</text>
+      <rect class="node" x="724" y="150" width="130" height="60" rx="12"/><text x="789" y="176">Печать и</text><text x="789" y="194">контроль</text>
+      <rect x="548" y="150" width="130" height="60" rx="12" fill="#176b65"/><text x="613" y="176" style="fill:#fff">История</text><text x="613" y="194" style="fill:#fff">производства</text>
+      <rect class="node" x="372" y="150" width="130" height="60" rx="12"/><text x="437" y="176">AI с</text><text x="437" y="194">обоснованием</text>
+      <rect class="node" x="196" y="150" width="130" height="60" rx="12"/><text x="261" y="176">Профиль</text><text x="261" y="194">принтера</text>
+    </g>
+  </svg>
+  </div>
+  <details class="quiz">
+    <summary>Проверь себя</summary>
+    <p style="margin-top:8px"><b>Можно ли сразу запускать серию по совету AI?</b> Нет. Новый вариант проходит проверку допустимости и получает одобрение оператора. Автоматический сбор результатов пока в планах.</p>
+  </details>
+</section>
+
+<section id="objects">
+  <h2>3D-объекты проекта</h2>
+  <p class="sub">Переключайте модели кнопками. Тяните мышью, чтобы вращать, колесом меняйте масштаб. Двигатели и мебель показаны в одном просмотрщике, потому что у изделий общий формат (STL и GLB). Вкладки «Города 3D» и «Ветер и циклоны 3D» строятся из реальных данных проекта: рельефа, ортофото, контуров зданий и полей GFS.</p>
+  <div class="tabs" role="tablist" aria-label="Модель">
+    <button class="tab" role="tab" data-model="tesla" aria-selected="true">Мотор Tesla 3D6</button>
+    <button class="tab" role="tab" data-model="siemens" aria-selected="false">Мотор Siemens 1TB3026</button>
+    <button class="tab" role="tab" data-model="belaz" aria-selected="false">БЕЛАЗ-75710</button>
+    <button class="tab" role="tab" data-model="em01" aria-selected="false">Учебный ЭМ-01</button>
+    <button class="tab" role="tab" data-model="rd0410" aria-selected="false">Ракетный РД-0410</button>
+    <button class="tab" role="tab" data-model="earth" aria-selected="false">Земля и атмосфера</button>
+    <button class="tab" role="tab" data-model="cities" aria-selected="false">Города 3D</button>
+    <button class="tab" role="tab" data-model="wind" aria-selected="false">Ветер и циклоны 3D</button>
+    <button class="tab" role="tab" data-model="solar" aria-selected="false">Солнечная система</button>
+    <button class="tab" role="tab" data-model="galaxy" aria-selected="false">Галактика</button>
+    <button class="tab" role="tab" data-model="table" aria-selected="false">Столик</button>
+    <button class="tab" role="tab" data-model="gear" aria-selected="false">Шестерня</button>
+  </div>
+  <div class="viewer">
+    <div>
+      <div id="stage"><img id="poster" src="overview-img/em01-stand.jpg" alt="Заставка: стенд ЭМ-01"><canvas id="gl" aria-label="Интерактивная 3D-модель"></canvas><span id="gl-status" role="status">Загрузка 3D…</span></div>
+      <div class="ctl"><button class="btn" id="t-rot" type="button" aria-pressed="false">Вращать камеру</button><button class="btn" id="t-wire" type="button" aria-pressed="false">Сетка</button><span id="actions" style="display:contents"></span></div>
+      <div id="extra" style="display:flex;flex-direction:column;gap:8px;margin-top:10px"></div>
+    </div>
+    <div class="card" id="info"></div>
+  </div>
+  <p class="hint">Модели загружаются из файлов проекта (города до 2 МБ, ветер 2,8 МБ, лениво по вкладке). Мотор 3D6 построен по параметрам, БЕЛАЗ и мотор Siemens сделаны по листовке и открытым описаниям. Это не обмеры и не чертежи.</p>
+</section>
+
+<section>
+  <h2>Как улучшить атмосферу</h2>
+  <p class="sub">Вкладка «Ветер и циклоны 3D» показывает, что уже работает: Рунге — Кутта 2-го порядка на GPU, цвет по скорости, изобары, два слоя ветра, хвосты в один шаг. Ниже то, что сделает движение воздушных масс красивее. У каждого пункта есть проверка, по которой видно, что стало лучше, а не просто ярче.</p>
+  <ol class="plan">
+    <li><div><h4>Рассеяние света в атмосфере</h4><dl><dt>Сейчас</dt><dd>Голубое свечение по краю шара задано степенной функцией, без физики.</dd><dt>Сделать</dt><dd>Однократное рассеяние Рэлея и Ми по лучу: оптическая толща вдоль касательной, красный закат у терминатора, подсветка частиц со стороны Солнца.</dd><dt>Проверка</dt><dd>Цвет лимба и терминатора сверяется с расчётом по формуле Рэлея и с фотографиями МКС; стоимость кадра не более 1 мс.</dd><dt>Статус</dt><dd><span class="chip warn">предложено</span></dd></dl></div></li>
+    <li><div><h4>Объёмные облака</h4><dl><dt>Сейчас</dt><dd>Облачность GFS (TCDC) лежит белой плёнкой на поверхности шара.</dd><dt>Сделать</dt><dd>Трассировка луча по 3D-текстуре. В Studio GFS уже хранит 8 уровней от 1000 до 10 гПа, из них берётся плотность по высоте; шум добавляет детали на масштабе города.</dd><dt>Проверка</dt><dd>Вид сверху совпадает с картой TCDC; на ноутбуке не меньше 30 кадров/с при 500 тысячах частиц.</dd><dt>Статус</dt><dd><span class="chip warn">предложено</span></dd></dl></div></li>
+    <li><div><h4>Настоящие хвосты частиц</h4><dl><dt>Сейчас</dt><dd>Хвост — это смещение на 0,2 секунды назад по последнему шагу. Кривизну траектории он не показывает.</dd><dt>Сделать</dt><dd>Кольцевой буфер из 8–16 прошлых позиций на частицу или накопительный кадр с затуханием. Прозрачность убывает вдоль хвоста.</dd><dt>Проверка</dt><dd>Длина хвоста пропорциональна скорости ветра; при перерождении частицы нет линии через полшара (сейчас это уже проверяется по возрасту).</dd><dt>Статус</dt><dd><span class="chip ok">простой вариант есть</span></dd></dl></div></li>
+    <li><div><h4>Мягкое свечение</h4><dl><dt>Сейчас</dt><dd>Аддитивное смешение, без размытия: на 2 млн частиц яркие места пересвечены, на 200 тысячах хвосты тонкие.</dd><dt>Сделать</dt><dd>Рендер в HDR, пороговое размытие в несколько уровней (bloom), тональная компрессия после него.</dd><dt>Проверка</dt><dd>Одна и та же сцена на 200 тысячах и на 2 млн частиц выглядит по яркости одинаково; белые пятна ядра циклона не выгорают.</dd><dt>Статус</dt><dd><span class="chip warn">предложено</span></dd></dl></div></li>
+    <li><div><h4>Интерполяция по прогнозным часам</h4><dl><dt>Сейчас</dt><dd>Один срок: ветер заморожен, а ускорение времени только двигает частицы. Циклон не перемещается и не развивается.</dd><dt>Сделать</dt><dd>В <code>gfs.rs</code> уже лежат 13 кадров с шагом 3 часа. Две соседние текстуры срока и линейное смешение компонент u и v по времени в шейдере; направление не интерполируется.</dd><dt>Проверка</dt><dd>Поле на 1,5 часа сравнивается с независимым срезом GFS на то же время; ошибка по модулю скорости не больше шага между кадрами. Здесь не проверено: в страницу попал один срок.</dd><dt>Статус</dt><dd><span class="chip warn">предложено</span></dd></dl></div></li>
+    <li><div><h4>Больше слоёв по высоте и больше частиц</h4><dl><dt>Сейчас</dt><dd>Два слоя: 10 м и 700 гПа, причём разных сроков (разница 39 часов). Частиц до 2 млн: предел WebGL в браузере.</dd><dt>Сделать</dt><dd>Все 8 уровней из Studio одного срока, WebGPU compute с отсечением по камере и спавном только внутри циклона. В коде Studio сейчас 10 млн частиц (<code>COUNT</code> в <code>flight.rs</code>); такое число в WebGL не уложится в кадр.</dd><dt>Проверка</dt><dd>Измерять частиц в секунду и кадры при зуме на циклон; профиль ветра по высоте над точкой сверять с данными радиозонда <code>raob-2026121612.json</code>.</dd><dt>Статус</dt><dd><span class="chip warn">предложено</span></dd></dl></div></li>
+  </ol>
+  <details class="quiz"><summary>Проверь себя</summary><p style="margin-top:8px"><b>Почему ускорение времени не показывает развитие циклона?</b> Ветер в сцене взят на один срок и не меняется, частицы только обтекают застывшую картину. Развитие даст интерполяция между сроками (п. 5). Граница: даже с интерполяцией поле остаётся прогнозом GFS, а не расчётом самой платформы.</p></details>
+</section>
+
+<section>
+  <h2>План улучшения визуализации</h2>
+  <p class="sub">Сейчас три разных стенда (<code>motor3d/viewer</code>, <code>motor3d/belaz</code>, <code>engine3d/viewer</code>) с отдельными копиями three.js и физики. Улучшения упорядочены по тому, что даёт больше при меньших затратах.</p>
+  <ol class="plan">
+    <li><div><h4>Единый просмотрщик</h4><dl><dt>Сейчас</dt><dd>У каждого стенда свой код загрузки, подписей и разреза, а three.js лежит в трёх vendor-папках.</dd><dt>Сделать</dt><dd>Один модуль: загрузка STL и GLB, подписи, рентген, разрез, фоторежим. Стенды подключают его и описывают только свою сцену.</dd><dt>Проверка</dt><dd>Все три стенда проходят существующие <code>check-page.mjs</code> без изменения скриншотов.</dd></dl></div></li>
+    <li><div><h4>Качество геометрии</h4><dl><dt>Сейчас</dt><dd>ЭМ-01 выглядит гранёным: плоские цилиндры без фасок. Стенд БЕЛАЗ в <code>motor3d/belaz/index.html</code> собран из боксов и цилиндров; фоторежим уже детальнее. РД-0410 только концепт.</dd><dt>Сделать</dt><dd>Фаски и скругления в <code>motor3d/model.py</code>, сглаженные нормали, реальные меши для БЕЛАЗ вместо боксов. Макет РД-0410 остаётся помеченным concept_only.</dd><dt>Проверка</dt><dd>Сравнение скриншотов до и после, число треугольников в бюджете (см. п. 6).</dd></dl></div></li>
+    <li><div><h4>Материалы и свет</h4><dl><dt>Сейчас</dt><dd>Простые материалы и два источника света. Фоторежим БЕЛАЗ использует HDR на 6 МБ.</dd><dt>Сделать</dt><dd>Лёгкая карта окружения, мягкие тени, разные материалы для меди, стали и магнитов. Тот же свет во всех стендах.</dd><dt>Проверка</dt><dd>Одинаковый вид одной детали в трёх стендах.</dd></dl></div></li>
+    <li><div><h4>Настоящие разрезы</h4><dl><dt>Сейчас</dt><dd>«Рентген» делает детали прозрачными, но это не сечение.</dd><dt>Сделать</dt><dd>Секущие плоскости с закраской среза, ползунок положения. Для ЭМ-01 сечение по зазору, для РД-0410 по оси активной зоны.</dd><dt>Проверка</dt><dd>Площадь среза совпадает с расчётом по STL.</dd></dl></div></li>
+    <li><div><h4>Физика на самой модели</h4><dl><dt>Сейчас</dt><dd>Поле и ток показаны стрелками и таблицами. Уравнения записаны дважды: в JS и в Rust.</dd><dt>Сделать</dt><dd>Цвет по вершинам из расчёта: поле в зазоре ЭМ-01, температура активной зоны РД-0410, нагрузка на мотор-колесо. Источник один: <code>math_physics</code>, собранный в WebAssembly.</dd><dt>Проверка</dt><dd>Тесты сравнивают WASM с текущими JS-значениями на замкнутой точке.</dd></dl></div></li>
+    <li><div><h4>Производительность и вес</h4><dl><dt>Сейчас</dt><dd>GLB РД-0410 весит 1,5 МБ, STL ядра двигателя в <code>engine3d/out</code> почти 4 МБ.</dd><dt>Сделать</dt><dd>Сжатие Draco или meshopt, уровни детализации, ленивая загрузка по кнопке. Бюджет: первый кадр до 2 с на ноутбуке и 30 кадров/с на телефоне.</dd><dt>Проверка</dt><dd>Замер FPS и времени загрузки в скриптах проверки.</dd></dl></div></li>
+    <li><div><h4>Удобство и доступность</h4><dl><dt>Сейчас</dt><dd>Управление рассчитано на мышь, подписи мелкие.</dd><dt>Сделать</dt><dd>Жесты на телефоне, клавиатурное управление камерой, крупные подписи, уважение настройки «меньше движения».</dd><dt>Проверка</dt><dd>Прогон на ширине 390 пикселей и только с клавиатуры.</dd></dl></div></li>
+  </ol>
+  <details class="quiz"><summary>Проверь себя</summary><p style="margin-top:8px"><b>Почему сначала единый просмотрщик, а не красивые материалы?</b> Любое улучшение иначе придётся делать три раза. Граница: план не оценивает трудозатраты, их стоит уточнить после п. 1.</p></details>
+</section>
+
+<section id="engines">
+  <h2>Не только мебель: двигатели и математическая физика</h2>
+  <p class="sub">Тот же каркас (изделие с собственной системой координат, проверяемые допущения, расчёт и визуализация) уже применён к электродвигателям и ракетному двигателю. Это учебные и концептуальные модели, а не проекты изделий для производства.</p>
+  <div class="proj">
+    <div class="card">
+      <figure class="fig"><img src="overview-img/em01-stand.jpg" alt="Стенд ЭМ-01: статор, три катушки, ротор и стрелка" loading="lazy">
+      <figcaption><b>ЭМ-01 по мотивам Tesla Model 3 (3D6).</b> Оригинальный учебный синхронный двигатель: три катушки, ротор с V-магнитами, 5 печатаемых STL, 600 об/мин при 10 Гц.</figcaption></figure>
+      <div class="chips"><span class="chip ok">реализовано</span><span class="chip">Rust + JS</span><span class="chip warn">не копия Tesla</span></div>
+      <p>Ориентиры взяты из открытых документов: 220 кВт, 440 Н·м, 54 паза, 6 полюсов, IPMSM. Уравнения (поле, преобразование Парка, момент) записаны дважды, в JS и в <code>harness3d::electric_motor</code>, и сверяются тестами.</p>
+    </div>
+    <div class="card">
+      <figure class="fig"><img src="overview-img/belaz-hero.jpg" alt="Трёхмерная модель БЕЛАЗ-75710 450 тонн на грунте" loading="lazy">
+      <figcaption><b>БЕЛАЗ-75710 с приводом Siemens.</b> Стенд четырёх мотор-колёс: 4 × 1TB3026-0GB03, по 1200 кВт, 8 шин, уклон до 18 %, пресет 503,5 т.</figcaption></figure>
+      <div class="chips"><span class="chip ok">стенд и фоторежим</span><span class="chip warn">механика тяги, без электрической модели</span></div>
+      <p>Мотор-колесо показано в разрезе. Электрическая модель 1TB3026 в открытых документах не дана, поэтому считается тяга и ограничение мощности источника.</p>
+      <img src="overview-img/belaz-motor-cutaway.jpg" alt="Разрез мотор-колеса" loading="lazy" style="width:100%;border-radius:8px;border:1px solid var(--line)">
+    </div>
+    <div class="card">
+      <figure class="fig"><img src="overview-img/rd0410-stand.jpg" alt="Цифровой стенд 11Б91 / РД-0410 с активной зоной и соплом" loading="lazy">
+      <figcaption><b>Ядерный ракетный двигатель 11Б91 / РД-0410.</b> Советская разработка 1960–70-х. Из ролика собран параметрический макет: 146 узлов, 109 400 граней, 12 материалов.</figcaption></figure>
+      <div class="chips"><span class="chip warn">concept_only</span><span class="chip ok">0-D физика</span></div>
+      <p>Видео смонтировано из CGI и хроники, облёта и масштаба в нём нет, поэтому метрические размеры запрещены. Расчёт 0-D: точечная кинетика нейтронов, тепловой баланс активной зоны, сопло. Опорные 196 МВт, 3000 K, 35,28 кН и 910 с взяты из открытых сводок.</p>
+      <img src="overview-img/rd0410-physics.jpg" alt="Режим физики стенда РД-0410" loading="lazy" style="width:100%;border-radius:8px;border:1px solid var(--line)">
+    </div>
+  </div>
+
+  <h3 style="font:600 20px var(--display);margin:30px 0 4px">Математика и математическая физика</h3>
+  <p class="sub">Крейты <code>math_physics</code> (29 тыс. строк) и <code>math_tex</code> дают расчётное ядро. Уравнения читаются из LaTeX, поэтому формула, расчёт и 3D-поле связаны одной записью.</p>
+  <div class="grid">
+    <div class="card"><div class="tag acc">Электродинамика</div><p style="margin-top:8px">Электростатика конденсатора, магнетрон и индукционный нагрев, вращающееся поле трёх фаз.</p></div>
+    <div class="card"><div class="tag info">Механика и вариационные принципы</div><p style="margin-top:8px">Действие и теорема Нётер, из которых выводятся законы Кеплера. Упругие тела, <code>solid</code>.</p></div>
+    <div class="card"><div class="tag ok">Связанные поля</div><p style="margin-top:8px">Конечно-элементный и cut-cell расчёт взаимодействия жидкости и конструкции, Ричардсон и сходимость.</p></div>
+    <div class="card"><div class="tag warn">Атмосфера</div><p style="margin-top:8px">Баротропная и бароклинная модели, данные GFS на 700 гПа. Питают сцену «Глобус» в IDE.</p></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <div class="tag acc">Пример: ЭМ-01 в СИ</div>
+    <div class="eq">T = (3/2) · p · ψ · i_q          J·dω/dt = T − b·ω − T_нагр
+u_k = R·i_k + L·di_k/dt + e_k      P_эл = P_Cu + T·ω</div>
+    <p class="sub" style="margin:6px 0 0">Последнее равенство проверяется тестом как баланс мощности: электрическая мощность равна потерям в меди плюс механической мощности.</p>
+  </div>
+
+  <h3 id="math" style="font:600 20px var(--display);margin:30px 0 4px">Уравнения и компилятор LaTeX → Rust</h3>
+  <p class="sub">46 формул каталога (тома II, V, VI, VII и VIII Ландау–Лифшица, Тихонов–Самарский, статья Паркера 1958 года, книга Эддингтона 1926 года, действие Кеплера, геодесические Шварцшильда, символы Кристоффеля и тензор Римана из метрики ds², скоростные уравнения лазера) компилируются из <code>.tex</code> в Rust на сборке и проверяются тестами; 15 решателей написаны вручную; 7 уравнений пока только в источниках. Ниже карта, примеры и поиск; <a href="math.html">открыть отдельно</a>.</p>
+  <iframe src="math.html" title="Уравнения математической физики и компилятор LaTeX → Rust" loading="lazy" style="width:100%;height:1400px;border:1px solid var(--line);border-radius:10px;background:var(--bg)" id="math-frame"></iframe>
+  <script>addEventListener('message',e=>{const f=document.getElementById('math-frame');if(f&&e.source===f.contentWindow&&e.data&&e.data.type==='harness-math-height')f.style.height=Math.min(2200,Math.ceil(e.data.height)+2)+'px'})</script>
+
+  <div class="card" style="margin-top:14px;border-left:3px solid var(--warn)">
+    <div class="tag warn">Следующие классы изделий: порошковая металлургия и лазерная печать</div>
+    <p style="margin-top:8px">Цель: печать корпусов двигателей и промышленных деталей из металлического порошка, затем лазерные методы печати в 3D, и проектирование двигателей по расчёту. В IDE пока есть только раздел «Металлургия» без сцен, процесса и профиля машины; лазерной печати в коде нет. Это направление, а не готовая возможность. Границы вывода: модели выше учебные, и до реального металла нужны профиль машины, испытания образцов и проверка требований.</p>
+    <details class="quiz"><summary>Проверь себя</summary><p style="margin-top:8px"><b>Можно ли по макету РД-0410 печатать деталь?</b> Нет. Вердикт <code>concept_only</code>: масштаб в ролике не подтверждён, размеры условные. Макет проверяет подход, а не геометрию изделия.</p></details>
+  </div>
+</section>
+
+<section>
+  <h2>Проверка независимости от производителя</h2>
+  <p class="sub">Главный критерий пилота. Одна ревизия основания столика готовится для двух разных контроллеров, сервисы производителя A отключены.</p>
+  <div class="grid">
+    <div class="card"><div class="tag acc">1 · Сохранить</div><p style="margin-top:8px">Модель, состав изделия, история решений AI и условия продажи. Меняются только профиль и адаптер контроллера.</p></div>
+    <div class="card"><div class="tag warn">2 · Перепроверить</div><p style="margin-top:8px">Область печати, тип подачи, ограничения процесса. При несовместимости показать конкретную причину.</p></div>
+    <div class="card"><div class="tag ok">3 · Открыть локально</div><p style="margin-top:8px">Проект, история и исходные данные доступны без облака первого поставщика.</p></div>
+  </div>
+  <p class="sub" style="margin-top:14px">Границы: до выбора оборудования проверяются два симулятора. Совместимость с реальными машинами и физический опыт ещё предстоит подтвердить.</p>
+</section>
+
+<section class="status">
+  <h2>Что реализовано, измерено, предложено</h2>
+  <p class="sub">Три слоя Wiki проекта. Утверждения сверяются с кодом.</p>
+  <div class="grid">
+    <div class="card a"><div class="tag ok">Реализовано</div>
+      <ul><li>Локальный прототип: траектория, смета, журнал партии</li><li>Окно GPUI на macOS и совместная правка четырёх параметров через Automerge</li><li>Автономная страница <code>Harness3D.html</code> без сети</li></ul></div>
+    <div class="card b"><div class="tag warn">Ручной ввод</div>
+      <ul><li>Предложения AI вводятся вручную</li><li>Результаты печати вносит оператор</li><li>Профили машин описаны, без подключения оборудования</li></ul></div>
+    <div class="card c"><div class="tag info">Предложено</div>
+      <ul><li>Адаптеры протоколов двух контроллеров</li><li>Автоматический сбор массы, времени, брака</li><li>Фактические продажи и обучение моделей на истории</li></ul></div>
+  </div>
+</section>
+
+<section id="pilot">
+  <h2>Пилот: столик за $200, себестоимость до $60</h2>
+  <p class="sub">Полое рифлёное основание приставного столика, рамка 330 × 330 × 360 мм. Цель из RFC-002: 100 годных изделий за 30 дней. Иногда лучший ответ фабрики — отказаться от серии и предложить самый дешёвый опыт, способный изменить решение.</p>
+  <div class="card scroll">
+    <table>
+      <thead><tr><th>Показатель</th><th class="r">Значение</th><th>Статус</th></tr></thead>
+      <tbody>
+        <tr><td>Цена (гипотеза)</td><td class="r">$200</td><td class="info">предложено</td></tr>
+        <tr><td>Прямые затраты, предел</td><td class="r">$60</td><td class="info">предложено</td></tr>
+        <tr><td>Выпуск годных за 30 дней</td><td class="r">100 шт.</td><td class="info">предложено</td></tr>
+        <tr><td>Масса основания по расчёту A</td><td class="r">4,642 кг</td><td class="warn">расчёт, без испытаний</td></tr>
+        <tr><td>Время печати XY по расчёту A</td><td class="r">9,53 ч</td><td class="warn">расчёт, без испытаний</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="sub" style="margin-top:12px">В демо-STL нет столешницы и креплений. Спрос, лимит оборотных средств и число машин пока неизвестны.</p>
+</section>
+
+<section id="crates">
+  <h2>Архитектура крейтов</h2>
+  <p class="sub">Прямые зависимости внутри workspace по Wiki/CargoGraph.md. Стрелка идёт от потребителя к зависимости. Слои сверху вниз: оболочки, ядро изделия, геометрия и профили.</p>
+  <div class="card">
+  <svg viewBox="0 0 860 480" role="img" aria-label="Граф зависимостей 15 Rust-крейтов проекта">
+    <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#92979b"/></marker></defs>
+    <g stroke="#92979b" stroke-width="1.3" fill="none" marker-end="url(#ar2)">
+      <path d="M205 80L135 38"/><path d="M205 90L135 90"/><path d="M205 100L135 148"/><path d="M205 110L125 213"/>
+      <path d="M335 100L440 150"/>
+      <path d="M665 80L545 150"/>
+      <path d="M435 180L130 228"/>
+      <path d="M440 190L340 260"/>
+      <path d="M520 190L610 270"/>
+      <path d="M550 190L745 280"/>
+      <path d="M565 175L725 190"/>
+      <path d="M480 190V330"/>
+      <path d="M370 300L440 330"/><path d="M620 310L520 330"/>
+      <path d="M480 370V410"/>
+      <path d="M335 300L440 410"/><path d="M620 310L535 410"/><path d="M790 320L545 418"/>
+      <path d="M70 250V300" stroke-dasharray="4 4"/>
+    </g>
+    <g font-size="13" font-weight="600" text-anchor="middle">
+      <g><rect class="node" x="5" y="10" width="130" height="40" rx="10"/><text x="70" y="35">studio_webview</text></g>
+      <g><rect class="node" x="5" y="70" width="130" height="40" rx="10"/><text x="70" y="95">gpu_surface</text></g>
+      <g><rect class="node" x="5" y="130" width="130" height="40" rx="10"/><text x="70" y="155">product_doc</text></g>
+      <g><rect x="5" y="210" width="130" height="40" rx="10" fill="#245a91"/><text x="70" y="235" style="fill:#fff">math_physics</text></g>
+      <g><rect class="node" x="5" y="300" width="130" height="40" rx="10" stroke-dasharray="4 3"/><text x="70" y="325">math_tex</text></g>
+      <g><rect x="205" y="70" width="130" height="40" rx="10" fill="#64419b"/><text x="270" y="95" style="fill:#fff">harness_ide</text></g>
+      <g><rect x="635" y="40" width="130" height="40" rx="10" fill="#64419b"/><text x="700" y="65" style="fill:#fff">harness_web</text></g>
+      <g><rect x="415" y="150" width="130" height="40" rx="10" fill="#b7791f"/><text x="480" y="175" style="fill:#fff">harness3d</text></g>
+      <g><rect x="725" y="170" width="130" height="40" rx="10" fill="#245a91"/><text x="790" y="195" style="fill:#fff">print_cost</text></g>
+      <g><rect x="725" y="280" width="130" height="40" rx="10" fill="#b7791f"/><text x="790" y="305" style="fill:#fff">ai_review</text></g>
+      <g><rect x="265" y="260" width="130" height="40" rx="10" fill="#245a91"/><text x="330" y="285" style="fill:#fff">slicer</text></g>
+      <g><rect x="555" y="270" width="130" height="40" rx="10" fill="#245a91"/><text x="620" y="295" style="fill:#fff">gcode</text></g>
+      <g><rect x="415" y="330" width="130" height="40" rx="10" fill="#176b65"/><text x="480" y="355" style="fill:#fff">toolpath</text></g>
+      <g><rect x="415" y="410" width="130" height="40" rx="10" fill="#64419b"/><text x="480" y="435" style="fill:#fff">print_profile</text></g>
+      <g><rect class="node" x="725" y="400" width="130" height="40" rx="10"/><text x="790" y="425">ast_metrics</text></g>
+    </g>
+    <text x="80" y="285" font-size="11" style="fill:var(--muted)">только тесты</text>
+    <text x="725" y="458" font-size="11" style="fill:var(--muted)">без зависимостей, анализ кода</text>
+  </svg>
+  </div>
+  <p class="sub" style="margin-top:12px">Не нарисована прямая стрелка harness3d → print_profile: она есть в Cargo.toml, но путь через toolpath уже показывает ту же зависимость. Пунктир у math_tex означает зависимость только для тестов. print_profile (фиолетовый) хранит профиль машины, и от него зависят toolpath, slicer, gcode и ai_review.</p>
+  <details class="quiz">
+    <summary>Проверь себя</summary>
+    <p style="margin-top:8px"><b>Что проверять при смене производителя принтера?</b> Крейт print_profile и всех его потребителей: toolpath, slicer, gcode, ai_review. Модель изделия и формулы print_cost от профиля не зависят. Граница: граф показывает зависимости Cargo, а не порядок вызовов.</p>
+  </details>
+</section>
+
+<section id="planet">
+  <h2>Планета: города, атмосфера, Солнечная система и галактика</h2>
+  <p class="sub">Studio (<code>harness_ide</code>) уже умеет облёт городов, атмосферу по данным GFS, планеты по уравнениям Ньютона и путь Солнца по галактике. Ниже реальные кадры облёта и то, как это улучшать. Вкладки «Земля и атмосфера», «Солнечная система» и «Галактика» в просмотрщике выше показывают схемы.</p>
+
+  <h3 style="font:600 20px var(--display);margin:6px 0 10px">Города и ландшафты, как в Google Earth</h3>
+  <div class="proj">
+    <figure class="fig"><img src="overview-img/cities-sheet.jpg" alt="Двенадцать кадров облёта городов: Астана, Алматы, Батуми, Дубай, Гиза, Париж, Нью-Йорк, остров Свободы" loading="lazy"><figcaption><b>Облёт 21 направления.</b> Байтерек, Эйфелева башня, Бурдж-Халифа, пирамида Хеопса, статуя Свободы и кварталы Нью-Йорка.</figcaption></figure>
+    <figure class="fig"><img src="overview-img/city-newyork.jpg" alt="Манхэттен с высоты" loading="lazy"><figcaption><b>Нью-Йорк.</b> Манхэттен с материалами фасадов, водой с отражением и Гудзоном.</figcaption></figure>
+    <figure class="fig"><img src="overview-img/city-dubai.jpg" alt="Дубай с высоты" loading="lazy"><figcaption><b>Дубай.</b> Небоскрёбы, залив и дороги из тайлов OpenFreeMap.</figcaption></figure>
+    <figure class="fig"><img src="overview-img/city-rio.jpg" alt="Рио-де-Жанейро с высоты" loading="lazy"><figcaption><b>Рио-де-Жанейро.</b> Рельеф Mapzen Terrain, статуя Христа и бухта.</figcaption></figure>
+    <figure class="fig"><img src="overview-img/terrain-canyon.jpg" alt="Облёт Гранд-Каньона с облаками" loading="lazy"><figcaption><b>Гранд-Каньон.</b> Рельеф по DEM, облака и дымка.</figcaption></figure>
+  </div>
+  <div class="card" style="margin-top:14px"><div class="tag acc">Как улучшить</div>
+    <ul style="margin:8px 0 0;padding-left:18px"><li><b>Потоковая подгрузка.</b> Тайлы и уровни детализации вместо полного набора города в памяти.</li><li><b>Свет.</b> Каскадные тени, объёмные облака с тенью на город, физичное небо.</li><li><b>Здания.</b> Индивидуальные текстуры по фото вместо общей кладки, как отмечено в Wiki.</li><li><b>Жизнь города.</b> Трафик из <code>traffic</code> с реальными потоками, ночное освещение по данным спутников.</li><li><b>Проверка.</b> Скриншот-тесты на фиксированных камерах и замер кадра в 4K.</li></ul>
+    <p class="sub" style="margin:10px 0 0">Данные: Mapzen Terrain Tiles, тайлы OpenFreeMap, Sentinel. Условия использования лежат в README папки <code>assets/globe</code>.</p></div>
+
+  <h3 style="font:600 20px var(--display);margin:30px 0 10px">Атмосфера</h3>
+  <div class="grid">
+    <div class="card"><div class="tag info">Модели</div><p style="margin-top:8px">Баротропная и бароклинная с влагой, сигма-координаты, гибридная схема с турбулентной энергией. Данные GFS на 700 гПа.</p></div>
+    <div class="card"><div class="tag ok">Наблюдения</div><p style="margin-top:8px">Радиозонды RAOB и сравнение прогноза с зондами. Суточный прогноз из 25 полей от +0 до +24 ч.</p></div>
+    <div class="card"><div class="tag warn">Полёт в циклон</div><p style="margin-top:8px">10 млн частиц на GPU, 4K, ветер заморожен. Это иллюстрация, а не эволюция прогноза.</p></div>
+    <div class="card"><div class="tag acc">Химия</div><p style="margin-top:8px">Поля химического состава и ветра в <code>chem.rs</code>, показаны на глобусе.</p></div>
+  </div>
+  <p class="sub" style="margin-top:12px">Скриншотов атмосферы в проекте на диске нет, поэтому здесь описание. Сцену можно снять из <code>Harness 3D.app</code> и добавить сюда. <b>Улучшить:</b> облака из полей GFS, рассеяние света в атмосфере, частицы на 100–200 млн с шагом Рунге–Кутта и временной интерполяцией ветра.</p>
+
+  <h3 style="font:600 20px var(--display);margin:30px 0 10px">Планеты и галактика</h3>
+  <div class="grid">
+    <div class="card"><div class="tag info">Солнечная система</div><p style="margin-top:8px">N-тел по JPL: интегратор Йошиды 6-го порядка, 25 тел с лунами, приливы. Положения хранятся как контрольные точки на ±180 лет.</p></div>
+    <div class="card"><div class="tag acc">Галактика</div><p style="margin-top:8px">Солнце на пути за 250 млн лет, рукава с постоянной угловой скоростью, предел модели 500 млн лет. Вокруг этого стоят виды групп Ли и коэффициентов Вигнера.</p></div>
+  </div>
+  <div class="card" style="margin-top:14px"><div class="tag warn">Как улучшить</div>
+    <ul style="margin:8px 0 0;padding-left:18px"><li><b>Отрисовка.</b> Перенести с GPUI (<code>paint_path</code>) на GPU через <code>gpu_surface</code>.</li><li><b>Точность.</b> Камера относительно наблюдателя, чтобы f32 не терял детали на масштабах планет.</li><li><b>Галактика.</b> Звёзды как частицы на GPU, пыль и светимость по реальной модели плотности.</li><li><b>Межпланетарный вид.</b> Перелёты Земля–Марс по Ламберту и корабль в сцене.</li></ul></div>
+  <p class="hint">Текстуры планет: Solar System Scope, CC BY 4.0. Луна и Солнце из того же набора.</p>
+</section>
+
+<section>
+  <h2>План: атмосфера, Земля и Солнечная система</h2>
+  <p class="sub">По коду <code>crates/harness_ide</code>. Главное правило: уравнение математической физики остаётся чистой функцией, а рендер на GPU, GPUI и WebAssembly служит императивной оболочкой. Каждое ядро проверяется тестом «CPU f64 против GPU f32» с допуском ошибки.</p>
+  <div class="grid">
+    <div class="card"><div class="tag info">Что есть сейчас</div>
+      <ul style="margin:8px 0 0;padding-left:18px"><li>Частицы: 10 млн на GPU (<code>flight.rs</code>), шаг Эйлера 90 с в замороженном ветре.</li><li>Солнечная система: симплектический интегратор Йошиды шестого порядка, массы JPL, приливы. Рисуется на CPU через GPUI.</li><li>Глобус: городская сцена на GPU (<code>scene.wgsl</code>), Земля и атмосфера через GPUI.</li></ul>
+      <p class="sub" style="margin:10px 0 0">Версия на 100–200 млн частиц в этом дереве не найдена, максимум здесь 10 млн.</p></div>
+  </div>
+  <ol class="plan" style="margin-top:16px">
+    <li><div><h4>Частицы: от 10 до 200 млн</h4><dl><dt>Сделать</dt><dd>Рунге–Кутта 2–4 порядка. Интерполяция ветра по 25 прогнозным часам из <code>section.rs</code> вместо замороженного ветра. Буфер из нескольких кусков, потому что 200 млн × 8 байт = 1,6 ГБ упирается в лимит привязки. Плотность через сплаттинг и HDR-свечение.</dd><dt>Проверка</dt><dd>FPS и время кадра на 50, 100, 200 млн частиц. Сравнение траекторий с эталоном высокого порядка.</dd></dl></div></li>
+    <li><div><h4>Земля</h4><dl><dt>Сделать</dt><dd>Рассеяние Рэлея и Ми по краю диска, облака из полей GFS, огни городов на ночной стороне, тайлы с уровнями детализации.</dd><dt>Проверка</dt><dd>Скриншоты на заданных датах, сравнение положения терминатора с расчётом <code>sun.rs</code>.</dd></dl></div></li>
+    <li><div><h4>Солнечная система</h4><dl><dt>Сделать</dt><dd>Отрисовка на GPU через <code>gpu_surface</code>. Камера с началом координат у наблюдателя, чтобы f32 не терял точность на масштабах планет. Поправка ОТО для Меркурия. Дрейф энергии показан на экране.</dd><dt>Проверка</dt><dd>Дрейф энергии за 180 лет в заданных границах. Положения планет против JPL Horizons.</dd></dl></div></li>
+    <li><div><h4>Межпланетарный вид</h4><dl><dt>Сделать</dt><dd>Решатель Ламберта, окна запуска Земля–Марс, траектория Хомана, расчёт Δv, корабль в сцене.</dd><dt>Проверка</dt><dd>Известные окна запуска (например, 2026) и Δv из справочных таблиц.</dd></dl></div></li>
+    <li><div><h4>Двигатели на общем ядре</h4><dl><dt>Сделать</dt><dd>Физика ЭМ-01 и РД-0410 из <code>math_physics</code> в WebAssembly вместо дублей в JS. Поле и температура цветом по вершинам.</dd><dt>Проверка</dt><dd>Те же замкнутые точки, что в тестах Rust и JS.</dd></dl></div></li>
+  </ol>
+  <details class="quiz"><summary>Проверь себя</summary><p style="margin-top:8px"><b>Зачем тест «CPU f64 против GPU f32»?</b> GPU считает быстрее, но грубее. Тест показывает, что картинка по-прежнему считает то же уравнение. Граница: допуск ошибки надо выбрать для каждого ядра отдельно.</p></details>
+</section>
+
+<section id="cities">
+  <h2>Города в 3D: от орбиты до улиц</h2>
+  <p class="sub">У каждого города своя страница с плавным спуском из космоса до кварталов и облётом главного объекта. Нажмите «Открыть здесь», и страница загрузится в рамку ниже. На каждой странице подписано, что взято из данных, а что восстановлено.</p>
+  <div class="proj" id="city-tiles">
+    <div class="card city-tile">
+      <h3 style="font:600 18px var(--display);margin:0">Нью-Йорк</h3>
+      <div class="chips"><span class="chip ok">данные: рельеф, ортофото, здания, вода</span><span class="chip warn">реконструкция: мост, постамент, закат</span></div>
+      <p style="margin:0">Спуск с орбиты, облёт статуи Свободы (CC0-мешь Mint, патина зелёной меди, постамент 47 м, фигура 46 м) и Бруклинского моста. Вода с отражением неба, пеной у берега и волнами.</p>
+      <div class="ctl" style="margin:0"><button class="btn" type="button" data-city="city-newyork.html" data-h="760">Открыть здесь</button><a class="btn" href="city-newyork.html" target="_blank" rel="noopener" style="text-decoration:none">В отдельной вкладке</a></div>
+    </div>
+    <div class="card city-tile">
+      <h3 style="font:600 18px var(--display);margin:0">Рио-де-Жанейро</h3>
+      <div class="chips"><span class="chip ok">данные: рельеф ALOS 30 м, Sentinel-2 10 м, здания OSM</span><span class="chip warn">реконструкция: статуя, волны, деревья</span></div>
+      <p style="margin:0">Спуск с орбиты через Blue Marble и Sentinel-2 к Корковаду. Христос-Искупитель по открытым размерам: фигура 30 м, постамент 8 м, размах рук 28 м. Облёт статуи и FPV-пролёт. Бухта Гуанабара с пеной у берега, Сахарная Голова, Копакабана и Ипанема.</p>
+      <div class="ctl" style="margin:0"><button class="btn" type="button" data-city="city-rio.html" data-h="760">Открыть здесь</button><a class="btn" href="city-rio.html" target="_blank" rel="noopener" style="text-decoration:none">В отдельной вкладке</a></div>
+    </div>
+    <div class="card city-tile">
+      <h3 style="font:600 18px var(--display);margin:0">Сан-Паулу</h3>
+      <div class="chips"><span class="chip ok">данные: 36 796 зданий и дороги OSM, рельеф 35 м, Sentinel-2</span><span class="chip warn">реконструкция: фасады, деревья, движение, застройка вне OSM</span></div>
+      <p style="margin:0">Спуск с орбиты к Авениде Паулиста и MASP (опоры, балки и корпус — по OSM). Небо с рассеянием, дымка, ночь с окнами и фонарями, движение машин и автобусов, облёт по кнопке. Блок «Как улучшить Сан-Паулу» проверяет пункты в браузере.</p>
+      <div class="ctl" style="margin:0"><button class="btn" type="button" data-city="city-saopaulo.html" data-h="760">Открыть здесь</button><a class="btn" href="city-saopaulo.html" target="_blank" rel="noopener" style="text-decoration:none">В отдельной вкладке</a></div>
+    </div>
+    <div class="card city-tile">
+      <h3 style="font:600 18px var(--display);margin:0">Буэнос-Айрес</h3>
+      <div class="chips"><span class="chip ok">данные: 4 872 контура OSM, рельеф Terrarium, Sentinel-2, Blue Marble, Обелиск 67,5 м</span><span class="chip warn">реконструкция: фасады, пентхаус El Faro, деревья, машины</span></div>
+      <p style="margin:0">Спуск с орбиты к бурому устью Ла-Платы и Авениде 9 де Хулио. Облёт Обелиска и пролёт дрона к пентхаусу Torres El Faro: терраса, стеклянное ограждение, джакузи. Небо с рассеянием, дымка, время суток, переключатель «только данные» и блок «Как улучшить Буэнос-Айрес» с проверками.</p>
+      <div class="ctl" style="margin:0"><button class="btn" type="button" data-city="city-ba.html" data-h="760">Открыть здесь</button><a class="btn" href="city-ba.html" target="_blank" rel="noopener" style="text-decoration:none">В отдельной вкладке</a></div>
+    </div>
+    <div class="card city-tile">
+      <h3 style="font:600 18px var(--display);margin:0">Флорианополис</h3>
+      <div class="chips"><span class="chip ok">данные: рельеф Terrarium и floripa.dem, Sentinel-2 10 м, Blue Marble, здания и мосты OSM</span><span class="chip warn">реконструкция: форма моста Эрсилиу Лус, волны и пена, небо</span></div>
+      <p style="margin:0">Спуск с орбиты к острову Санта-Катарина. Облёт висячего моста Эрсилиу Лус, лагуна Консейсан, дюны Жоакина и пляжи востока, время суток и дымка.</p>
+      <div class="ctl" style="margin:0"><button class="btn" type="button" data-city="city-floripa.html" data-h="760">Открыть здесь</button><a class="btn" href="city-floripa.html" target="_blank" rel="noopener" style="text-decoration:none">В отдельной вкладке</a></div>
+    </div>
+    <!-- cities:tiles -->
+  </div>
+  <div id="city-view" style="margin-top:16px"></div>
+</section>
+<script>
+document.getElementById('cities').addEventListener('click', e => {
+  const b = e.target.closest('[data-city]'); if (!b) return;
+  const v = document.getElementById('city-view'), f = document.createElement('iframe');
+  f.src = b.dataset.city; f.title = b.closest('.card').querySelector('h3').textContent + ' в 3D'; f.allowFullscreen = true;
+  f.style.cssText = `width:100%;height:${b.dataset.h || 760}px;border:1px solid var(--line);border-radius:10px;background:#03040a;display:block`;
+  v.replaceChildren(f); v.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+});
+</script>
+
+<section id="atmosphere-3d">
+  <h2>Атмосфера в 3D: ветер, циклоны, частицы</h2>
+  <p class="sub">Живая сцена на реальных полях NOAA GFS из репозитория: вращайте глобус, приближайтесь от всей планеты до циклона, переключайте часы +0…+24 и число частиц. Циклонический вихрь показан жёлто-оранжевым, антициклонический голубым, изобары, линии тока и стрелки построены в браузере.</p>
+  <iframe src="atmosphere.html" title="Интерактивная 3D-атмосфера по данным GFS" loading="lazy" allowfullscreen style="width:100%;height:760px;border:1px solid var(--line);border-radius:10px;background:#0a090d;display:block"></iframe>
+  <p class="hint"><a href="atmosphere.html">Открыть сцену отдельно</a> · three.js 0.160, WebGL2, частицы на GPU (перенос Рунге–Кутта 2-го порядка), 0,2–2 млн штук.</p>
+  <div class="grid" style="margin-top:14px">
+    <div class="card"><div class="tag ok">Настоящие данные</div><ul style="margin:8px 0 0;padding-left:18px"><li>Прогноз GFS цикла 16.12.2026 12Z, <b>каждый час f000…f024</b>: ветер 10 м, давление, облачность и ветер, T, высота на 700 гПа. Скачано с NOAA (скрипт <code>fetch_gfs_hours.py</code>), сетка 1° (каждая 4-я ячейка 0,25°). Срок f003 совпал с <code>globe/gfs.bin</code> из репозитория без расхождений.</li><li>Береговая линия <code>coast.json</code>.</li></ul></div>
+    <div class="card"><div class="tag info">Вычислено в браузере</div><ul style="margin:8px 0 0;padding-left:18px"><li>Завихренность, изолинии, линии тока, стрелки, поиск центров циклонов.</li><li>Перенос частиц и интерполяция поля между часами.</li></ul></div>
+    <div class="card"><div class="tag warn">Схематично</div><ul style="margin:8px 0 0;padding-left:18px"><li>Между часами GFS поле интерполируется линейно (u, v, давление), без уравнений движения.</li><li>Сетка 1° на всём шаре (малые вихри сглажены) и настоящие 0,25° только в окне над северной частью Тихого океана (170° в. д. – 130° з. д., 30–75° с. ш.): в нём работают вихрь, изобары, линии тока и частицы. На границе окна есть шов.</li><li>Облака — настоящая облачность GFS (TCDC) на 9 уровнях, каждые 3 ч, но высоты растянуты в 20 раз, а между срезами линейная интерполяция. Высота частиц условная.</li></ul></div>
+    <div class="card"><div class="tag acc">Не найдено</div><ul style="margin:8px 0 0;padding-left:18px"><li>Версии на 100–200 млн частиц нет ни в репозитории, ни на <code>/Volumes/terra</code>. В <code>flight.rs</code> <code>COUNT = 10_000_000</code>. Здесь 0,2–2 млн: предел WebGL в браузере.</li><li>Радиозонды RAOB и Pacific (HYCOM) в сцену не подключены.</li></ul></div>
+  </div>
+
+  <h3 style="font:600 20px var(--display);margin:30px 0 10px">Как улучшить атмосферу</h3>
+  <ol class="plan">
+    <li><div><h4>Красота движения: рассеяние света</h4><dl><dt>Сейчас</dt><dd>Голубое свечение по краю глобуса и свечение частиц (bloom). Это приближение, не физика.</dd><dt>Сделать</dt><dd>Рассеяние Рэлея и Ми по лучу через слои атмосферы, терминатор по положению Солнца из <code>sun.rs</code>.</dd><dt>Проверка</dt><dd>Цвет лимба и заката против эталонных снимков на тех же датах, терминатор против расчёта.</dd></dl></div></li>
+    <li><div><h4>Объёмные облака из полей GFS</h4><dl><dt>Сейчас</dt><dd>Рейкастинг по 3D-текстуре из облачности GFS на 9 уровнях (950…150 гПа) с затуханием, самотенью и освещением по настоящему положению Солнца (терминатор считается по дате и часу).</dd><dt>Сделать</dt><dd>Брать облачную воду и лёд (CLMR, ICMR) на 40 уровнях, рассеяние Ми, сетка 0,25°.</dd><dt>Проверка</dt><dd>Интеграл по колонне против TCDC всего столба, кадр в бюджете на 4K, цвет у терминатора против снимков.</dd></dl></div></li>
+    <li><div><h4>Хвосты частиц</h4><dl><dt>Сейчас</dt><dd>Хвост — линия тока назад по времени, шесть отрезков, Рунге–Кутта 2-го порядка: гладкий и не мерцает (длина задаётся ползунком «Хвост»). Первая версия хранила снимки позиций и мерцала при смене снимка.</dd><dt>Сделать</dt><dd>Настоящая история пути для нестационарного ветра и лента с шириной и затуханием по скорости.</dd><dt>Проверка</dt><dd>Длина хвоста равна пройденному пути, траектории совпадают с Рунге–Кутта 4-го порядка на мелком шаге.</dd></dl></div></li>
+    <li><div><h4>Интерполяция по часам</h4><dl><dt>Сейчас</dt><dd>Подключены настоящие часы f000…f024, между ними линейно интерполируются компоненты u, v, а не направление.</dd><dt>Сделать</dt><dd>Окно 0,25° следовало бы вести за циклоном и грузить тайлами (весь шар на 0,25° это около 180 МБ), сроки до +120 ч, свежие циклы.</dd><dt>Проверка</dt><dd>Исключить один час и сравнить интерполяцию с настоящим полем; сверить с радиозондами <code>raob-2026121612.json</code>.</dd></dl></div></li>
+    <li><div><h4>100–200 млн частиц на GPU</h4><dl><dt>Сейчас</dt><dd>0,2–2 млн в WebGL: состояние в float-текстуре, перенос во фрагментном шейдере.</dd><dt>Сделать</dt><dd>Несколько буферов (200 млн × 8 байт = 1,6 ГБ, больше лимита привязки), перенос в compute (wgpu или WebGPU), отсечение невидимых частиц, плотность через сплаттинг.</dd><dt>Проверка</dt><dd>Кадр и шаг переноса на 10, 50, 100, 200 млн; сравнение траекторий с эталоном CPU f64.</dd></dl></div></li>
+  </ol>
+  <details class="quiz"><summary>Проверь себя</summary><p style="margin-top:8px"><b>Просто.</b> Ветер — это стрелки в каждой точке карты. Частица идёт по стрелке, а цвет говорит, как быстро. <b>Пример.</b> Частица в циклоне у 47° с. ш. закручивается против часовой стрелки вокруг минимума давления. <b>Граница.</b> Часы — настоящий прогноз GFS, но сетка 1°, а между часами линейная интерполяция. <b>Вопрос:</b> почему частица в «Внутри циклона» не совпадает с настоящей траекторией воздуха? <b>Ответ:</b> ветер берётся один на все высоты и меняется линейно между часами.</p></details>
+</section>
+
+<section id="solar-3d">
+  <h2>Солнечная система в 3D: Ньютон, Кеплер, кольца Сатурна</h2>
+  <p class="sub">Положения планет считает в браузере тот же метод, что и <code>nbody.rs</code>: уравнения Ньютона и схема Йошиды 6-го порядка от контрольных точек <code>anchors.bin</code> (±180 лет от J2000). Двигайте дату и переключайте честный и сжатый масштаб. У каждой орбиты показан эллипс r = a(1−e²)/(1+e cos ν). Солнце стоит в одном фокусе, второй фокус отмечен точкой в 2ae от Солнца. Спутники движутся по уравнению Кеплера. Кольца Сатурна построены по реальным радиусам и оптической толщине. Солнечные протуберанцы — стилизация.</p>
+  <iframe src="solar.html" title="Интерактивная Солнечная система по данным интегратора Harness 3D" loading="lazy" allowfullscreen id="solar-frame" style="width:100%;height:1500px;border:1px solid var(--line);border-radius:10px;background:var(--bg);display:block"></iframe>
+  <script>addEventListener('message',e=>{const f=document.getElementById('solar-frame');if(f&&e.source===f.contentWindow&&e.data&&e.data.type==='harness-solar-height')f.style.height=Math.min(2600,Math.ceil(e.data.height)+2)+'px'})</script>
+  <p class="hint"><a href="solar.html">Открыть сцену отдельно</a> · three.js 0.160, шейдеры колец и Солнца, данные <code>solar-data/anchors.json</code> из <code>crates/harness_ide/assets/solar/anchors.bin</code>.</p>
+</section>
+
+<section id="magnetosphere">
+  <h2>Магнитосфера Земли: солнечная вспышка и удар CME</h2>
+  <p class="sub">Солнечный ветер обтекает Землю. Головная ударная волна, магнитопауза, дипольное поле, хвост и полярные сияния. Запустите вспышку и выброс корональной массы. Рентген придёт за 8,3 мин, протоны примерно за полчаса, сам выброс за 1–3 суток. При ударе магнитопауза прижимается к Земле, а овал сияний сползает к югу. Магнитопауза считается по балансу давлений (модель Шуэ 1998, r₀ ∝ P<sub>dyn</sub><sup>−1/6</sup> из B ∝ 1/r³), отход ударной волны по Фаррису–Расселу, полёт CME по модели торможения DBM. Реальные данные — снимок NOAA SWPC с датой загрузки (ветер, Bz, рентген GOES, Kp), он не обновляется сам. Форма линий хвоста, частицы и сжатие расстояния до Солнца — стилизация.</p>
+  <iframe src="magnetosphere.html" title="Магнитосфера Земли и удар выброса корональной массы" loading="lazy" allowfullscreen style="width:100%;height:820px;border:1px solid var(--line);border-radius:10px;background:#000;display:block"></iframe>
+  <p class="hint"><a href="magnetosphere.html">Открыть сцену отдельно</a> · three.js 0.160, снимок <code>magnetosphere-data/snapshot.json</code> из NOAA SWPC.</p>
+</section>
+
+<section id="galaxy-bh">
+  <h2>Галактика и чёрная дыра Стрелец A*</h2>
+  <p class="sub">Млечный Путь с перемычкой и четырьмя рукавами в потенциале <code>dynamics.rs</code>, путь Солнца за ±250 млн лет и кривая вращения. Камера проходит 10 порядков масштаба: кпк → пк → а. е. → r<sub>s</sub>. У центра шейдер для каждого пикселя решает уравнение орбиты фотона u″ + u = 3Mu² в метрике Шварцшильда: тень 2√27 GM/c² ≈ 53 мкс дуги (EHT: 51,8 ± 2,3), кольцо фотонов, линзирование и диск с доплеровским усилением. Орбита S2 показана с прецессией 12′ за оборот (GRAVITY 2020), рядом контур тени Керра для спина a. Турбулентность и цвет диска — стилизация.</p>
+  <iframe src="galaxy.html" title="Галактика и чёрная дыра Стрелец A*: трассировка лучей в метрике Шварцшильда" loading="lazy" allowfullscreen id="galaxy-frame" style="width:100%;height:4600px;border:1px solid var(--line);border-radius:10px;background:var(--bg);display:block"></iframe>
+  <script>addEventListener('message',e=>{const f=document.getElementById('galaxy-frame');if(f&&e.source===f.contentWindow&&e.data&&e.data.type==='harness-galaxy-height')f.style.height=Math.min(6000,Math.ceil(e.data.height)+2)+'px'})</script>
+  <p class="hint"><a href="galaxy.html">Открыть сцену отдельно</a> · three.js 0.160, KaTeX 0.16.11, модель Галактики из <code>crates/harness_ide/src/solar/dynamics.rs</code>.</p>
+</section>
+
+<section id="planets">
+  <h2>Планеты</h2>
+  <p class="sub">У каждой планеты своя страница: 3D-шар по текстурам, вращение и наклон оси из интегратора Studio, спутники, уравнения и блок «Как улучшить». Плитки появляются по мере готовности страниц.</p>
+  <div class="grid" id="planet-tiles">
+    <div class="card" style="display:flex;flex-direction:column;gap:10px"><img src="overview-img/planet-8.jpg" alt="Текстура фотосферы Солнца" loading="lazy" style="width:100%;height:140px;object-fit:cover;border-radius:8px"><h3 style="font:600 18px var(--display);margin:0">Солнце</h3><div class="chips"><span class="chip ok">расчёт: T<sub>eff</sub>, вращение Ω(φ), корона Баумбаха, ветер Паркера</span><span class="chip warn">стилизация: грануляция, протуберанцы, вспышка</span></div><p style="margin:0">Потемнение к краю, дифференциальное вращение (24,5 сут на экваторе, 34 у полюса), 13 уравнений строения звезды и ветра с отметкой «компилируется в Rust», графики и «Как улучшить Солнце» с проверками.</p><a class="btn" href="planet-sun.html" target="_blank" rel="noopener" style="text-decoration:none;align-self:flex-start">Открыть</a></div>
+    <div class="card" style="display:flex;flex-direction:column;gap:10px"><img src="overview-img/planet-4.jpg" alt="Текстура облачных полос Юпитера с Большим красным пятном" loading="lazy" style="width:100%;height:140px;object-fit:cover;border-radius:8px"><h3 style="font:600 18px var(--display);margin:0">Юпитер</h3><div class="chips"><span class="chip ok">расчёт: f по Клеро из J₂, Кеплер, резонанс Лапласа, нагрев Ио</span><span class="chip warn">стилизация: вихрь БКП, цвет сияний, поверхности спутников</span></div><p style="margin:0">Вращение 9 ч 55 мин, полосы с зональными ветрами, Большое красное пятно, сияния со следами Ио, Европы и Ганимеда. Резонанс n₁ − 3n₂ + 2n₃ = 0 на анимации, 14 уравнений и «Как улучшить Юпитер» с проверками.</p><a class="btn" href="planet-jupiter.html" target="_blank" rel="noopener" style="text-decoration:none;align-self:flex-start">Открыть</a></div>
+    <div class="card" style="display:flex;flex-direction:column;gap:10px"><img src="overview-img/planet-6.jpg" alt="Текстура Урана" loading="lazy" style="width:100%;height:140px;object-fit:cover;border-radius:8px"><h3 style="font:600 18px var(--display);margin:0">Уран</h3><div class="chips"><span class="chip ok">расчёт: сезоны по орбите интегратора, инсоляция полюсов, GM по Кеплеру, прецессия от J₂</span><span class="chip warn">стилизация: ширина узких колец, размеры и фазы спутников</span></div><p style="margin:0">Ось наклонена на 97,77°: полюс 42 года на Солнце, 42 года в темноте. Карта освещённости по широтам за 1900–2160 годы, тёмные кольца ε, α, β с реальными радиусами, Миранда, Ариэль, Умбриэль, Титания и Оберон в плоскости экватора, 7 проверок в браузере.</p><a class="btn" href="planet-uranus.html" target="_blank" rel="noopener" style="text-decoration:none;align-self:flex-start">Открыть</a></div>
+    <div class="card" style="display:flex;flex-direction:column;gap:10px"><img src="overview-img/planet-7.jpg" alt="Текстура Нептуна" loading="lazy" style="width:100%;height:140px;object-fit:cover;border-radius:8px"><h3 style="font:600 18px var(--display);margin:0">Нептун</h3><div class="chips"><span class="chip ok">расчёт: ветры u(φ), ретроградный Тритон, Уран с Нептуном и без (Йошида-4)</span><span class="chip warn">стилизация: облака, Большое тёмное пятно, дуги кольца Адамса</span></div><p style="margin:0">Ветер на экваторе −1430 км/ч по профилю Вояджера-2, тёмное пятно 1989 года дрейфует со своей широтой, Тритон с наклоном 156,9°. Открытие Леверье и Адамса: без Нептуна Уран ушёл бы к 1846 году на 45″, расчёт идёт прямо в браузере.</p><a class="btn" href="planet-neptune.html" target="_blank" rel="noopener" style="text-decoration:none;align-self:flex-start">Открыть</a></div>
+    <div class="card" style="display:flex;flex-direction:column;gap:10px"><img src="overview-img/planet-0.jpg" alt="Текстура поверхности Меркурия с кратерами" loading="lazy" style="width:100%;height:140px;object-fit:cover;border-radius:8px"><h3 style="font:600 18px var(--display);margin:0">Меркурий</h3><div class="chips"><span class="chip ok">расчёт: Кеплер, резонанс 3:2, прецессия ОТО 42,98″, теплопроводность реголита</span><span class="chip warn">стилизация: размеры Солнца и планеты, привязка текстуры к долготам</span></div><p style="margin:0">Три оборота вокруг оси за два года: солнечные сутки 176 земных, в перигелии Солнце идёт по небу назад. Перигелий сдвигается на 6πGM/(c²a(1−e²)), как и в поправке 1PN интегратора. Карта температуры 703 K днём и 81 K ночью по уравнению теплопроводности.</p><a class="btn" href="planet-mercury.html" target="_blank" rel="noopener" style="text-decoration:none;align-self:flex-start">Открыть</a></div>
+    <div class="card" style="display:flex;flex-direction:column;gap:10px"><img src="overview-img/planet-1.jpg" alt="Текстура облаков Венеры" loading="lazy" style="width:100%;height:140px;object-fit:cover;border-radius:8px"><h3 style="font:600 18px var(--display);margin:0">Венера</h3><div class="chips"><span class="chip ok">расчёт: радиационный баланс, адиабата g/c<sub>p</sub>, гидростатика против VIRA, суперротация 111 м/с</span><span class="chip warn">стилизация: рисунок облаков, масштаб дымки, оранжевый тон поверхности</span></div><p style="margin:0">Вращение назад за 243 суток, облака за 4 суток, шейдер однократного рассеяния на каплях серной кислоты. T<sub>s</sub> = T<sub>e</sub> + Γz<sub>e</sub> даёт 738 K, давление Mg/4πR² — 92,5 бар. Под облаками радарная мозаика и альтиметрия Magellan: гора Максвелла 11 км, Маат 9 км; у Клеопатры и Маата при приближении подгружаются тайлы FMAP 75 м.</p><a class="btn" href="planet-venus.html" target="_blank" rel="noopener" style="text-decoration:none;align-self:flex-start">Открыть</a></div>
+    <div class="card" style="display:flex;flex-direction:column;gap:10px"><img src="overview-img/planet-5.jpg" alt="Текстура облачных поясов Сатурна" loading="lazy" style="width:100%;height:140px;object-fit:cover;border-radius:8px"><h3 style="font:600 18px var(--display);margin:0">Сатурн</h3><div class="chips"><span class="chip ok">расчёт: τ(r) колец, Бугер и однократное рассеяние, тени, резонанс 2:1 Мимаса с J₂, J₄, уравнения Хилла</span><span class="chip warn">стилизация: рябь колец B и C, спицы, шестиугольник, дымка Титана, гейзеры Энцелада</span></div><p style="margin:0">Кольца D, C, B, A, F с реальными радиусами, деление Кассини и щели Энке, Килера, Гюйгенса, Максвелла. Резонанс 2:1 с Мимасом даёт 117 553 км при крае B на 117 570 км, каналы кольца F за Прометеем через 3,23°. Крупным планом — 14 495 ледяных глыб от 15 см до 5 м на GPU, 11 проверок в браузере.</p><a class="btn" href="planet-saturn.html" target="_blank" rel="noopener" style="text-decoration:none;align-self:flex-start">Открыть</a></div>
+    <div class="card" style="display:flex;flex-direction:column;gap:10px"><img src="solar-data/moon.jpg" alt="Карта Луны с морями и кратерами" loading="lazy" style="width:100%;height:140px;object-fit:cover;border-radius:8px"><h3 style="font:600 18px var(--display);margin:0">Луна</h3><div class="chips"><span class="chip ok">расчёт: орбита Йошидой-6 от nbody.rs с J₂ Земли (0,01 км за год), фазы, либрации, равновесный прилив, k₂/Q из LLR</span><span class="chip warn">стилизация: пепельный свет, звёзды, горб прилива ×10⁵</span></div><p style="margin:0">Приливный захват по модели IAU: вид с Земли в телескоп, обратная сторона, Земля с приливным горбом от Луны и Солнца. Сизигии 2026 года совпали с таблицами до 1 мин, либрации за год ±7,9° и ±6,9°. Удаление на 3,8 см/год удлиняет сутки на 2,1 мс за век, а постоянное Q «роняет» Луну 1,5 млрд лет назад — граница модели.</p><a class="btn" href="planet-moon.html" target="_blank" rel="noopener" style="text-decoration:none;align-self:flex-start">Открыть</a></div>
+    <div class="card" style="display:flex;flex-direction:column;gap:10px"><img src="overview-img/planet-3.jpg" alt="Текстура Марса с Долинами Маринер" loading="lazy" style="width:100%;height:140px;object-fit:cover;border-radius:8px"><h3 style="font:600 18px var(--display);margin:0">Марс</h3><div class="chips"><span class="chip ok">расчёт: Фобос и Деймос с J₂ Марса, сезон Ls, сол, однократное рассеяние неба, Хоман, задача Ламберта и «porkchop»</span><span class="chip warn">стилизация: границы шапок по Ls, высота дымки ×10, форма спутников</span></div><p style="margin:0">Ось 25,2°, звёздные сутки 24 ч 37 мин, Ls = 0,05° на начало марсианского года 38. Небо цвета ириски днём и голубое у Солнца на закате. Перелёт по Хоману за 259 сут, 2,94 + 2,65 км/с, окна раз в 780 сут. Решатель Ламберта даёт минимум C3 = 9,1 км²/с² со стартом 29.10.2026 — кеплеровские орбиты без возмущений, противостояние 2027 года совпало с точностью до суток.</p><a class="btn" href="planet-mars.html" target="_blank" rel="noopener" style="text-decoration:none;align-self:flex-start">Открыть</a></div>
+    <!-- planets:tiles -->
+  </div>
+</section>
+
+<section>
+  <h2>Состав кода</h2>
+  <p class="sub">Строки Rust по крейтам в <code>crates/</code>. Предметная логика на Rust в стиле Zed, функциональное ядро проверок и императивная оболочка.</p>
+  <div class="card" id="crates"></div>
+</section>
+
+<section>
+  <h2>Текущая работа</h2>
+  <p>Последние коммиты идут по очереди функционального рефакторинга F0–F7: чистое ядро проверок и решений, императивная оболочка, поведение не меняется. Недавние шаги F2au–F2az вынесли расчёты баланса, продаж, транспорта и событий в отдельные чистые функции.</p>
+</section>
+
+<footer>Источники: README.md, DESIGN.md, docs/RFC-002-Factory.ru.md, Wiki/Home.md, Wiki/Architecture, Wiki/Двигатели, examples/video-to-3d. Число строк посчитано по <code>*.rs</code> в каждом крейте.</footer>
+</main>
+
+<script type="module" src="overview-viewer.js"></script>
+<script src="hub.js"></script>
+<script>
+const crates=[["harness_ide",48573],["harness3d",30071],["math_physics",29071],["math_tex",3163],["ast_metrics",974],["slicer",557],["gpu_surface",365],["product_doc",291],["print_cost",232],["toolpath",96],["harness_web",79],["studio_webview",66],["print_profile",51],["gcode",30],["ai_review",29]];
+const max=crates[0][1],box=document.getElementById('crates');
+box.innerHTML=crates.map(([n,v])=>`<div class="row"><span class="name">${n}</span><span class="bar"><i style="width:${Math.max(v/max*100,0.8).toFixed(1)}%"></i></span><span class="n">${v.toLocaleString('ru-RU')}</span></div>`).join('');
+</script>
+</body>
+</html>

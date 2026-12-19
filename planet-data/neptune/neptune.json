@@ -1,0 +1,20 @@
+{
+ "source": "GM, J2, R_eq, ось (NAIF pck00011): crates/harness_ide/src/solar/nbody.rs; период Тритона: crates/harness_ide/src/solar/satellites.rs; a, i, радиус Тритона: JPL SSD; профиль ветра: Sromovsky et al. 1993 (Icarus 105); Большое тёмное пятно: Voyager 2, 1989 (Smith et al. 1989); кольца: Porco et al. 1995",
+ "GM_km3s2": 6835099.97,
+ "GM_triton_km3s2": 1428.49546,
+ "R_eq_km": 24764,
+ "J2": 0.00340843,
+ "pole_ra": 299.36,
+ "pole_dec": 43.46,
+ "rot_period_h": 16.11,
+ "triton": {"name": "Тритон", "period_d": -5.8792, "a_km": 354759, "i_deg": 156.885, "r_km": 1353.4, "color": "#e0caca"},
+ "wind_fit": {"u0_ms": -398, "a2": 0.188, "a4": -1.2e-5, "note": "u(φ) = u0 + a2 φ² + a4 φ⁴, φ в градусах, м/с относительно 16,11 ч"},
+ "dark_spot": {"lat_deg": -20, "size_km": [13000, 6600], "year": 1989},
+ "rings": [
+  {"name": "Галле", "r_km": 41900, "w_km": 2000, "dust": true},
+  {"name": "Леверье", "r_km": 53200, "w_km": 113},
+  {"name": "Лассел", "r_km": 55200, "w_km": 4000, "dust": true},
+  {"name": "Араго", "r_km": 57200, "w_km": 100},
+  {"name": "Адамс", "r_km": 62932, "w_km": 50}
+ ]
+}

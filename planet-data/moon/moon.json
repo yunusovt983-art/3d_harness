@@ -1,0 +1,29 @@
+{
+  "id": "moon",
+  "name": "Луна",
+  "radius_km": 1737.4,
+  "earth_radius_km": 6371.0,
+  "earth_equatorial_km": 6378.1366,
+  "earth_j2": 1082.62545e-6,
+  "gm_moon_km3_s2": 4902.800118,
+  "gm_earth_km3_s2": 398600.435507,
+  "sidereal_month_d": 27.321661,
+  "synodic_month_d": 29.530589,
+  "satellites_rs_period_d": 27.322,
+  "llr_recession_mm_yr": 38.3,
+  "llr_recession_sigma_mm_yr": 0.9,
+  "love_k2": 0.299,
+  "love_h2": 0.604,
+  "earth_moment_c_kg_m2": 8.034e37,
+  "earth_mass_kg": 5.9722e24,
+  "moon_mass_kg": 7.342e22,
+  "age_gyr": 4.51,
+  "iau": "Archinal et al. 2018 (IAU WGCCRE 2015), Moon mean-Earth/polar-axis rotation model with periodic terms E1–E13",
+  "sources": {
+    "gm": "JPL DE440 / SSD, как в crates/harness_ide/src/solar/nbody.rs",
+    "recession": "Williams & Boggs 2016, Celest. Mech. Dyn. Astr. 126 (LLR)",
+    "love": "IERS Conventions 2010, гл. 6",
+    "texture_moon": "three.js examples moon_1024.jpg (через crates/harness_ide/assets/solar/README.md)",
+    "texture_earth": "Solar System Scope, CC BY 4.0 (crates/harness_ide/assets/solar/2.jpg, уменьшено до 1024 px)"
+  }
+}

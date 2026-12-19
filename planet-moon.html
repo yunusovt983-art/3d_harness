@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Луна — приливный захват, либрации, фазы и приливы</title>
+<meta name="claude:search" content="3D-Луна по эфемеридам Harness 3D: орбита из интегратора Йошиды-6 от контрольных точек nbody.rs с J2 Земли, вращение по модели IAU, фазы и либрации, приливный потенциал и равновесный прилив на Земле, удаление Луны 3,8 см/год и замедление суток.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+:root{
+  --bg:#f6f5f8; --surface:#ffffff; --ink:#26242b; --muted:#6b6874; --line:#dedce4;
+  --accent:#64419b; --ok:#176b65; --warn:#b7791f; --info:#245a91;
+  --display:'Fraunces',Georgia,serif; --body:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#17151b; --surface:#201e26; --ink:#ece9f1; --muted:#9a97a6; --line:#34313d;
+  --accent:#b497e6; --ok:#4fc0b6; --warn:#e0a94a; --info:#7fb3ea; color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--body)}
+header{max-width:1180px;margin:0 auto;padding:22px 20px 10px}
+header h1{font:600 28px/1.15 var(--display);margin:0 0 4px}
+header p{margin:0;color:var(--muted);max-width:900px}
+a{color:var(--accent)}
+.stage{position:relative;height:min(78vh,780px);min-height:480px;background:#000;overflow:hidden}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.hud{position:absolute;left:14px;top:12px;color:#eef;font:12px/1.5 var(--mono);text-shadow:0 1px 3px #000;pointer-events:none;max-width:420px}
+.hud b{color:#fff;font-weight:600}
+.panel{position:absolute;right:12px;top:12px;width:260px;background:rgba(14,14,22,.74);backdrop-filter:blur(6px);color:#e8e6f0;border-radius:10px;padding:10px 12px;font-size:12.5px}
+.panel label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:5px 0}
+.panel input[type=range]{width:120px}
+.panel input[type=datetime-local]{background:#0008;color:#fff;border:1px solid #fff3;border-radius:6px;font:12px var(--mono);padding:2px 4px;width:100%}
+.panel h4{margin:8px 0 2px;font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:#a9a6b8}
+.panel .btns{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.panel button,.modes button{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:4px 10px;font:500 12px var(--body);cursor:pointer}
+.panel button.on,.modes button.on{background:rgba(100,65,155,.9);border-color:#b497e6}
+.modes{position:absolute;left:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px}
+.modes button{padding:7px 13px;font-size:13px;background:rgba(14,14,22,.74)}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:#ccc;font:14px var(--mono)}
+.legend{position:absolute;right:12px;bottom:12px;color:#dde;font:11px var(--mono);background:rgba(14,14,22,.6);padding:6px 8px;border-radius:8px;display:none}
+.legend i{display:inline-block;width:140px;height:8px;vertical-align:middle;background:linear-gradient(90deg,#2b5cff,#e8e8f0,#ff3b2b);margin:0 6px;border-radius:3px}
+main{max-width:1180px;margin:0 auto;padding:10px 20px 60px}
+h2{font:600 22px/1.2 var(--display);margin:34px 0 10px}
+h3{font:600 17px var(--display);margin:20px 0 6px}
+table{border-collapse:collapse;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:13.5px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 12px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.tag{display:inline-block;font:600 11px var(--mono);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.tag.calc{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.tag.data{background:color-mix(in srgb,var(--info) 18%,transparent);color:var(--info)}
+.tag.style{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)}
+.st{font:600 12px var(--mono);white-space:nowrap}
+.st.ok{color:var(--ok)} .st.no{color:var(--warn)} .st.wait{color:var(--muted)}
+.note{color:var(--muted);font-size:13.5px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:10px 0}
+.eqs .card p{margin:4px 0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+canvas.chart{width:100%;height:260px;display:block;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+select{font:13px var(--body);padding:3px 6px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+code{font:12.5px var(--mono)}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:10px 0}
+.kpi div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kpi b{display:block;font:600 20px var(--display)}
+.kpi span{color:var(--muted);font-size:12.5px}
+</style>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<header>
+  <a class="h3d-home" href="project-overview.html" target="_top" style="pointer-events:auto;display:inline-block;margin:0 0 8px;font:500 13px/1.3 'IBM Plex Sans',system-ui,sans-serif;color:#fff;text-decoration:none;background:#16131cc8;border:1px solid #ffffff3a;border-radius:8px;padding:4px 10px">← Harness 3D</a>
+  <h1>Луна: приливный захват, либрации, фазы и приливы</h1>
+  <p>Орбита Луны считается в браузере тем же методом, что в Studio (Йошида-6, шаг 1/128 сут), от годовой контрольной точки <code>nbody.rs</code>, с J2 Земли. Вращение Луны — модель IAU. Фаза, либрация и прилив на Земле выводятся из этих положений, а не рисуются вручную.</p>
+</header>
+
+<div class="stage" id="stage">
+  <canvas id="view"></canvas>
+  <div class="loading" id="loading">Загрузка контрольных точек и текстур…</div>
+  <div class="hud" id="hud"></div>
+  <div class="panel" id="panel">
+    <h4>Время</h4>
+    <input type="datetime-local" id="date" step="60">
+    <div class="btns"><button id="now">Сейчас</button><button id="play">▶ Пуск</button><button id="back">−1 сут</button><button id="fwd">+1 сут</button></div>
+    <label>Скорость, сут/с <input type="range" id="speed" min="-6" max="6" step="0.05" value="1"></label>
+    <h4>Земля</h4>
+    <label>Прилив, цвет <input type="checkbox" id="tideColor" checked></label>
+    <label>Горб ×10⁵ <input type="range" id="exag" min="0" max="8" step="0.1" value="3"></label>
+    <h4>Масштаб</h4>
+    <label>Размер Луны × <span id="msOut">1</span><input type="range" id="mscale" min="1" max="8" step="1" value="1"></label>
+  </div>
+  <div class="modes" id="modes">
+    <button data-mode="earth" class="on">Вид с Земли</button>
+    <button data-mode="system">Земля–Луна</button>
+    <button data-mode="far">Обратная сторона</button>
+  </div>
+  <div class="legend" id="legend">равновесный прилив: −0,3 м<i></i>+0,5 м</div>
+</div>
+
+<main>
+  <h2>Что здесь рассчитано, а что стилизация</h2>
+  <table>
+    <tr><th>Что</th><th>Как</th><th>Статус</th></tr>
+    <tr><td>Положение Луны, Земли и Солнца</td><td>Контрольная точка года из <code>solar-data/anchors.json</code> (вывод <code>nbody.rs</code>), затем интегрирование 10 тел Йошидой-6 с шагом 1/128 сут: Солнце, Меркурий, Венера, Земля, Луна, барицентры систем Марса…Нептуна, J2 Земли на Луне с реакцией.</td><td><span class="tag calc">расчёт</span></td></tr>
+    <tr><td>Ориентация Луны (приливный захват, физическая либрация)</td><td>IAU WGCCRE 2015: полюс α₀, δ₀ и меридиан W с 13 периодическими членами E1…E13. Синхронное вращение заложено в модель IAU, а не выведено из момента сил.</td><td><span class="tag data">модель IAU</span></td></tr>
+    <tr><td>Фаза, освещённость, оптическая либрация</td><td>Из векторов Солнце–Луна–Земля и долготы/широты подземной точки в селенографической системе. Геоцентрически, без топоцентрической поправки и светового запаздывания.</td><td><span class="tag calc">расчёт</span></td></tr>
+    <tr><td>Яркость диска</td><td>Закон Ломмеля–Зеелигера μ₀/(μ₀+μ) — отсюда «плоский» лунный диск без потемнения к краю. Пепельный свет — грубая добавка.</td><td><span class="tag style">приближение</span></td></tr>
+    <tr><td>Прилив на Земле</td><td>Равновесный прилив Луны и Солнца (член P₂). Реальный океанский прилив с резонансами и амфидромами не моделируется. Высота горба в 3D увеличена в 10⁵ раз.</td><td><span class="tag calc">расчёт</span> <span class="tag style">усиление</span></td></tr>
+    <tr><td>Удаление Луны 3,8 см/год</td><td>Измерено лазерной локацией (LLR). Из него выводится k₂/Q, момент сил и замедление суток. В <code>nbody.rs</code> диссипации нет — см. ниже.</td><td><span class="tag data">измерение</span> <span class="tag calc">вывод</span></td></tr>
+    <tr><td>Текстуры, звёздный фон</td><td>Карта Луны 512 px, Земля 1024 px. Рельеф не смещает поверхность.</td><td><span class="tag style">изображение</span></td></tr>
+  </table>
+
+  <h2>Как Луна учтена в <code>nbody.rs</code></h2>
+  <div class="card">
+    <p>Луна — отдельное тело №9 (<code>GM = 4902,800118 км³/с²</code>), а не точка в барицентре Земли. На неё действуют все 24 других тела по Ньютону. Дополнительно в <code>acceleration()</code> есть член <b>J2 Земли</b> (<code>J2 = 1082,62545·10⁻⁶</code>, R = 6378,1366 км, ось Земли J2000) — он прикладывается к Луне, а реакция с множителем GM Луны — к Земле. Это даёт прецессию узлов (18,6 года) и перигея (8,85 года) поверх солнечных возмущений.</p>
+    <p>«Приливы» в <code>nbody.rs</code> — это <b>галактический приливный тензор</b> (<code>tides()</code>, <code>tidal_force()</code>): дифференциальное ускорение от поля Галактики относительно барицентра. Приливного трения Земля–Луна там нет: J2 Земли постоянен, нет запаздывающего горба, нет передачи момента импульса. Поэтому 3,8 см/год в интеграторе <b>не возникают</b>; на 180 лет это 6,9 м — меньше, чем различие моделей. 1PN-поправка Шварцшильда применяется к барицентру системы Земля–Луна целиком (принцип эквивалентности).</p>
+    <p class="note">Здесь, в браузере, повторён тот же расчёт для 10 тел, а итог через год сравнивается с контрольной точкой <code>nbody.rs</code> — см. «Проверка».</p>
+  </div>
+
+  <h2>Уравнения</h2>
+  <div class="eqs grid2">
+    <div class="card"><b>Движение Луны</b>
+      <p>$$\ddot{\mathbf r}_i=\sum_{j\ne i}\frac{GM_j(\mathbf r_j-\mathbf r_i)}{|\mathbf r_j-\mathbf r_i|^3}+\mathbf a_{J_2}$$</p>
+      <p>$$\mathbf a_{J_2}=\tfrac32 J_2 \frac{GM_\oplus R_\oplus^2}{r^5}\Big[\big(5\tfrac{z^2}{r^2}-1\big)\mathbf r-2z\,\hat{\mathbf k}\Big],\quad z=\mathbf r\cdot\hat{\mathbf k}$$</p>
+      <p class="note">Рассчитано. Интегратор — композиция «дрейф–толчок–дрейф» с весами Йошиды 6-го порядка.</p></div>
+    <div class="card"><b>Фаза и освещённость</b>
+      <p>$$\cos i=\frac{(\mathbf r_\odot-\mathbf r_☾)\cdot(\mathbf r_\oplus-\mathbf r_☾)}{|\mathbf r_\odot-\mathbf r_☾|\,|\mathbf r_\oplus-\mathbf r_☾|},\qquad k=\frac{1+\cos i}{2}$$</p>
+      <p>$$I\propto \frac{\mu_0}{\mu_0+\mu}\quad(\text{Ломмель–Зеелигер})$$</p>
+      <p class="note">k — доля освещённого диска; i — фазовый угол.</p></div>
+    <div class="card"><b>Приливный захват и либрация</b>
+      <p>$$W(t)=38{,}3213^\circ+13{,}17635815^\circ\,d+\sum_k w_k\sin E_k(d)$$</p>
+      <p>$$(\ell,\,b)=\big(\operatorname{atan2}(\hat{\mathbf u}\!\cdot\!\mathbf Y,\hat{\mathbf u}\!\cdot\!\mathbf X),\ \arcsin \hat{\mathbf u}\!\cdot\!\mathbf Z\big),\quad \hat{\mathbf u}=\frac{\mathbf r_\oplus-\mathbf r_☾}{|\cdot|}$$</p>
+      <p class="note">Вращение равномерное, а движение по эллипсу — нет: отсюда либрация по долготе ±7,9°. Наклон экватора Луны к орбите 6,7° даёт либрацию по широте ±6,9°.</p></div>
+    <div class="card"><b>Приливный потенциал и равновесный прилив</b>
+      <p>$$V_2=-\frac{GM_☾\,R^2}{d^3}\,P_2(\cos\psi),\qquad P_2(x)=\tfrac12(3x^2-1)$$</p>
+      <p>$$\zeta_{eq}=\frac{M_☾}{M_\oplus}\frac{R^4}{d^3}P_2(\cos\psi)+\frac{M_\odot}{M_\oplus}\frac{R^4}{d_\odot^3}P_2(\cos\psi_\odot)$$</p>
+      <p class="note">Амплитуда лунного члена 0,36 м, солнечного 0,16 м. Относительно дна океана: множитель 1 + k₂ − h₂ ≈ 0,69.</p></div>
+    <div class="card"><b>Удаление Луны</b>
+      <p>$$\frac{da}{dt}=3\,\frac{k_2}{Q}\,\frac{M_☾}{M_\oplus}\Big(\frac{R}{a}\Big)^5 n\,a$$</p>
+      <p>$$\frac{d\,\mathrm{LOD}}{dt}=\frac{\mathrm{LOD}}{\omega C}\,\frac{L_{orb}}{2a}\frac{da}{dt},\quad L_{orb}=\mu\sqrt{G(M_\oplus+M_☾)\,a(1-e^2)}$$</p>
+      <p class="note">k₂/Q подгоняется к измеренным 38,3 мм/год; момент импульса системы сохраняется.</p></div>
+    <div class="card"><b>Обратный счёт при постоянном Q</b>
+      <p>$$a^{13/2}(t)=a_0^{13/2}-\tfrac{13}{2}\,K\,t,\qquad K=\dot a_0\,a_0^{11/2}$$</p>
+      <p class="note">Даёт «падение» Луны на Землю около 1,5 млрд лет назад, тогда как Луне 4,5 млрд лет. Значит, k₂/Q в прошлом был заметно меньше (океан был дальше от резонанса). Модель постоянного Q на геологических временах неверна — это граница вывода.</p></div>
+  </div>
+
+  <h2>Прилив в городе</h2>
+  <p class="note">Равновесный прилив (Луна + Солнце) за ±15 суток от выбранной даты: видно чередование сизигийных и квадратурных приливов. Реальная высота воды у берега другая: океан резонирует, и есть амфидромические точки.</p>
+  <p><label>Город: <select id="city">
+    <option value="-22.91,-43.17">Рио-де-Жанейро</option>
+    <option value="-34.60,-58.38">Буэнос-Айрес</option>
+    <option value="-27.59,-48.55">Флорианополис</option>
+    <option value="-23.96,-46.33">Сантус (Сан-Паулу)</option>
+    <option value="40.70,-74.01">Нью-Йорк</option>
+    <option value="51.51,-0.13">Лондон</option>
+    <option value="55.75,37.62">Москва</option>
+  </select></label> <span class="note" id="tideNote"></span></p>
+  <canvas class="chart" id="tideChart"></canvas>
+
+  <h2>Удаление Луны и замедление суток</h2>
+  <div class="kpi" id="kpi"></div>
+  <canvas class="chart" id="recChart"></canvas>
+  <p class="note">Синяя кривая — обратный счёт с постоянным k₂/Q от сегодняшних 38,3 мм/год. Пунктир — возраст Луны 4,51 млрд лет. Кривая доходит до Земли намного раньше, поэтому скорость удаления в прошлом была в среднем примерно в 3 раза меньше.</p>
+
+  <h2>Проверка</h2>
+  <table id="checks"><tr><td class="st wait">…</td><td>Считается после загрузки.</td></tr></table>
+
+  <h2>Как улучшить</h2>
+  <table>
+    <tr><th>Улучшение</th><th>Как проверить</th></tr>
+    <tr><td>Приливное трение в <code>nbody.rs</code>: запаздывающий горб (момент сил с k₂/Q = 0,026) на Луну и Землю.</td><td>Прогон на ±180 лет: рост большой полуоси 38 ± 1 мм/год, сохранение суммарного момента импульса до 10⁻¹².</td></tr>
+    <tr><td>Физическая либрация из DE440 (углы Эйлера Луны) вместо модели IAU.</td><td>Расхождение подземной точки с IAU ≤ 0,01°; с DE440 — совпадение с Horizons (селенографические координаты подземной точки) до 0,001°.</td></tr>
+    <tr><td>Световое запаздывание, аберрация, UTC−TDB (≈ 69 с), топоцентрическая параллакс-поправка (до 1°).</td><td>Моменты фаз совпадают с таблицами USNO/IMCCE до 1 мин; сейчас расхождение до ~10 мин.</td></tr>
+    <tr><td>Карта океанского прилива (FES2014 или TPXO) вместо равновесного.</td><td>Сравнение с мареографом UHSLC в Рио или Сантусе: корреляция ≥ 0,95, СКО ≤ 5 см.</td></tr>
+    <tr><td>Карта LRO WAC и рельеф LOLA вместо карты 512 px.</td><td>Кратер Тихо оказывается на 11,4° ю. ш., 43,3° з. д. в выбранной проекции; терминатор отбрасывает тени гор.</td></tr>
+    <tr><td>Фотометрия Хапке с оппозиционным эффектом.</td><td>Яркость полнолуния против квадратуры около 10:1 (сейчас Ломмель–Зеелигер даёт меньше).</td></tr>
+  </table>
+
+  <p class="note" style="margin-top:24px">Текстуры: Луна — three.js <code>moon_1024.jpg</code> (через STARAN, см. <code>crates/harness_ide/assets/solar/README.md</code>); Земля — Solar System Scope, CC BY 4.0. Данные: <code>crates/harness_ide/assets/solar/anchors.bin</code>, GM — JPL DE440; модель вращения — IAU WGCCRE 2015; удаление Луны — Williams & Boggs 2016. Время — TDB, без перевода в UTC (разница ≈ 69 с). <a href="project-overview.html">← Обзор проекта</a></p>
+</main>
+
+<script>/* back link: in the artifact the overview page is index.html */
+if (!/^(127\.0\.0\.1|localhost)$/.test(location.hostname) && location.protocol !== 'file:') document.querySelectorAll('a[href="project-overview.html"]').forEach((a) => a.href = 'index.html');</script>
+<script type="module" src="planet-moon.js"></script>
+</body>
+</html>

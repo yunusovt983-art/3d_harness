@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Планета Земля: города и атмосфера</title>
+<meta name="claude:search" content="Интерактивный 3D-глобус Земли как навигационный центр: день и ночь по положению Солнца на выбранную дату, ночные огни, облака и ветер по реальному снимку NOAA GFS, частицы ветра, циклоны и антициклоны, береговые линии, звёзды и рассеяние у края. Клик по городу запускает плавный полёт из космоса к нему и открывает 3D-страницу города. Похоже на Google Earth с физикой атмосферы. Есть сравнение с подходами Google и Microsoft.">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#17151b; --surface:#201e26; --ink:#ece9f1; --muted:#a19eae; --line:#34313d;
+  --accent:#7fd0ff; --warm:#ffb35c; --ok:#4fc0b6;
+  --body:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+  color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#000;color:var(--ink);font:14px/1.45 var(--body);overflow:hidden}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#gl.drag{cursor:grabbing}
+.glass{background:rgba(20,19,26,.78);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:12px}
+.panel{position:fixed;left:12px;top:12px;width:300px;max-height:calc(100% - 24px);overflow:auto;padding:14px 14px 10px;scrollbar-width:thin}
+.panel h1{font:600 20px/1.1 var(--body);margin:0 0 4px}
+.panel .sub{color:var(--muted);font-size:13px;margin:0 0 8px}
+.grp{border-top:1px solid var(--line);padding:9px 0}
+.grp>b{display:block;font:500 13px var(--body);color:var(--muted);margin-bottom:6px}
+button,.btn{font:500 13px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 11px;cursor:pointer;text-decoration:none;display:inline-block}
+button:hover,.btn:hover{border-color:#5a5668}
+button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#cities button{display:flex;width:100%;justify-content:space-between;gap:8px;margin:4px 0;text-align:left}
+#cities button small{font:12px var(--mono);color:var(--muted)}
+#cities button.soon{opacity:.6}
+label.chk{display:flex;gap:7px;align-items:center;margin:4px 0;cursor:pointer}
+label.sl{display:grid;grid-template-columns:70px 1fr 64px;gap:6px;align-items:center;margin:5px 0}
+label.sl span.v{font:12px var(--mono);color:var(--muted);text-align:right}
+input[type=range]{width:100%;accent-color:var(--accent)}
+input[type=datetime-local]{font:13px var(--mono);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:5px 6px;width:100%}
+.note{color:var(--muted);font-size:12px;margin-top:6px}
+#status{position:fixed;right:14px;top:12px;font:12px var(--mono);color:#b9b6c6;text-align:right;pointer-events:none;text-shadow:0 1px 3px #000}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.city{position:absolute;transform:translate(-10px,-50%);pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:6px;font:600 13px var(--body);color:#fff;text-shadow:0 0 4px #000,0 0 10px #000;white-space:nowrap;padding:4px}
+.city i{width:12px;height:12px;border-radius:50%;background:var(--warm);box-shadow:0 0 0 3px rgba(255,179,92,.3),0 0 14px 4px rgba(255,179,92,.7);flex:none}
+.city.soon i{background:#9a97a6;box-shadow:0 0 0 3px rgba(154,151,166,.25)}
+.city.sel i{background:#fff;box-shadow:0 0 0 4px rgba(127,208,255,.6),0 0 18px 6px rgba(127,208,255,.8)}
+.city.left{flex-direction:row-reverse;transform:translate(calc(10px - 100%),-50%)}
+.sys{position:absolute;transform:translate(-50%,-7px);display:flex;flex-direction:column;align-items:center;gap:1px;white-space:nowrap;pointer-events:auto;z-index:1}
+.sys b{display:grid;place-items:center;width:14px;height:14px;border-radius:50%;font:700 9px/1 var(--body);color:#fff;box-shadow:0 0 0 1.5px rgba(255,255,255,.9),0 1px 4px rgba(0,0,0,.7)}
+.sys span{font:500 9px/1.25 var(--mono);color:#fff;background:rgba(10,12,20,.6);padding:0 3px;border-radius:3px}
+.sys.lo b{background:#e0412c}.sys.hi b{background:#2f6fe0}
+.city{z-index:2}
+.card{position:fixed;right:12px;bottom:12px;width:330px;padding:12px}
+.card img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block;margin-bottom:8px;background:#111}
+.card h2{font:600 18px var(--body);margin:0 0 2px}
+.card p{margin:4px 0 10px;color:var(--muted);font-size:13px}
+.card .row a.btn{background:#2c4b63;border-color:#3f6e91}
+#overlay{position:fixed;inset:0;z-index:30;background:#000}
+#overlay iframe{position:absolute;inset:44px 0 0 0;width:100%;height:calc(100% - 44px);border:0;background:#111}
+#overlay .bar{position:absolute;left:0;right:0;top:0;height:44px;display:flex;gap:10px;align-items:center;padding:0 10px;background:#141318;border-bottom:1px solid var(--line)}
+#overlay .bar b{font-weight:600}
+#overlay .bar a{margin-left:auto;color:var(--accent);font-size:13px}
+#research{position:fixed;inset:12px 12px 12px auto;width:min(560px,calc(100% - 24px));overflow:auto;padding:16px 18px;z-index:20;font-size:14px}
+#research h2{font:600 20px/1.15 var(--body);margin:0 0 8px}
+#research h3{font:600 15px var(--body);margin:14px 0 4px}
+#research p,#research li{color:#d6d3df}
+#research ul{padding-left:18px;margin:4px 0}
+#research a{color:var(--accent)}
+#research .take{border-left:3px solid var(--ok);padding:2px 10px;margin:8px 0}
+#research .edge{border-left:3px solid var(--warm);padding:2px 10px;margin:8px 0}
+#research .close{position:sticky;top:0;float:right}
+#msg{position:fixed;inset:0;display:grid;place-items:center;font:14px var(--mono);color:var(--muted);pointer-events:none}
+#toggle{position:fixed;left:12px;top:12px;display:none;z-index:5}
+@media(max-width:720px){
+  .panel{width:auto;right:12px;top:54px;max-height:48%}
+  .panel.hide{display:none}
+  #toggle{display:block}
+  .card{left:12px;right:12px;width:auto}
+  .card img{display:none}
+  #status{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="gl" aria-label="3D-глобус Земли: перетаскивание вращает, колесо приближает"></canvas>
+<div id="labels"></div>
+<button id="toggle" aria-pressed="true">Панель</button>
+
+<div class="panel glass" id="panel">
+  <h1>Планета Земля</h1>
+  <p class="sub">Один глобус для городов и атмосферы. Выберите город: камера пролетит к нему из космоса.</p>
+
+  <div class="grp"><b>Города</b>
+    <div id="cities"></div>
+    <div class="note" id="citynote">Проверяю, какие страницы городов опубликованы…</div>
+  </div>
+
+  <div class="grp"><b>Слои</b>
+    <label class="chk"><input type="checkbox" id="t-cloud" checked><span>облака GFS</span></label>
+    <label class="chk"><input type="checkbox" id="t-wind" checked><span>ветер: частицы</span></label>
+    <label class="chk"><input type="checkbox" id="t-sys" checked><span>циклоны и антициклоны</span></label>
+    <label class="chk"><input type="checkbox" id="t-lights" checked><span>ночные огни</span></label>
+    <label class="chk"><input type="checkbox" id="t-coast" checked><span>береговые линии</span></label>
+    <label class="sl">Частиц<input type="range" id="s-count" min="20000" max="200000" step="10000" value="60000"><span class="v" id="v-count"></span></label>
+  </div>
+
+  <div class="grp"><b>Солнце и время, UTC</b>
+    <input type="datetime-local" id="date" step="60" aria-label="Дата и время UTC">
+    <label class="sl">Сдвиг<input type="range" id="s-hour" min="-12" max="12" step="0.25" value="0"><span class="v" id="v-hour"></span></label>
+    <div class="row"><button id="b-gfs">Срок GFS</button><button id="b-now">Сейчас</button><button id="b-play" aria-pressed="false">▶ Сутки</button></div>
+    <div class="note">Терминатор и огни считаются по астрономическому положению Солнца на эту дату. Страница открывается на текущем времени, часы идут. Это же время получают страницы городов: их Солнце ставится по солнечным часам. Облака, ветер и давление — прогон GFS 16.12.2026 12Z, часы +0…+24: берётся ближайший к выбранному времени час; вне этих суток — крайний, и строка сверху это помечает. «Срок GFS» ставит время снимка.</div>
+  </div>
+
+  <div class="grp"><b>Переходы</b>
+    <div class="row">
+      <button id="b-space">Вся планета</button>
+      <button data-open="atmosphere.html" data-title="Атмосфера GFS">Атмосфера детально</button>
+      <button data-open="solar.html" data-title="Солнечная система">Солнечная система</button>
+      <button id="b-research">Google и Microsoft</button>
+    </div>
+  </div>
+  <div class="note">Данные: день — карта Solar System Scope (CC BY 4.0), ночь — NASA VIIRS City Lights 2012, облака, ветер и давление — NOAA GFS, береговая линия — из репозитория.</div>
+</div>
+
+<div id="status"></div>
+
+<div class="card glass" id="card" hidden>
+  <img id="c-img" alt="">
+  <h2 id="c-name"></h2>
+  <p id="c-desc"></p>
+  <p id="c-sun" style="color:var(--warm);font:12px var(--mono)"></p>
+  <div class="row"><a class="btn" id="c-open" href="#">Открыть город</a><button id="c-back">Назад в космос</button></div>
+</div>
+
+<div id="overlay" hidden>
+  <div class="bar"><button id="o-close">← К планете</button><b id="o-title"></b><a id="o-tab" href="#" target="_blank" rel="noopener">в отдельной вкладке</a></div>
+  <iframe id="o-frame" title="Страница раздела"></iframe>
+</div>
+
+<aside id="research" class="glass" hidden aria-label="Google и Microsoft: что берём и где мы сильнее">
+  <button class="close" id="r-close">Закрыть</button>
+  <h2>Google и Microsoft: что берём и где мы сильнее</h2>
+  <p>Оба гиганта решают задачу «вся планета в браузере или игре» одной схемой: <b>иерархия тайлов + стриминг по экранной ошибке</b>. Сильная сторона — объём съёмки. Физики в их глобусах почти нет: погода либо картинка, либо отдельная ML-модель.</p>
+
+  <h3>Google Earth и Photorealistic 3D Tiles</h3>
+  <ul>
+    <li>Фотограмметрические сетки городов отдаются через Map Tiles API в открытом формате OGC 3D Tiles; клиент получает корневой tileset и сам дозагружает детей. Нужны ключ, биллинг и сессия, которой хватает примерно на три часа запросов. <a href="https://developers.google.com/maps/documentation/tile/3d-tiles-overview">Обзор</a>, <a href="https://developers.google.com/maps/documentation/tile/use-renderer">рендереры</a>.</li>
+    <li>Официальные клиенты — CesiumJS, Cesium for Unreal/Unity, deck.gl.</li>
+  </ul>
+
+  <h3>Открытый стандарт: OGC 3D Tiles 1.1 и Cesium</h3>
+  <ul>
+    <li>3D Tiles 1.1 — общественный стандарт OGC (22-025r4, январь 2023). У каждого тайла есть <i>geometricError</i> в метрах; клиент переводит его в ошибку в пикселях по расстоянию до камеры и уточняет тайл, если ошибка выше порога. Форматы b3dm/i3dm/pnts в 1.1 устарели, основной контейнер — glTF. <a href="https://www.ogc.org/standards/3DTiles">OGC</a>, <a href="https://github.com/CesiumGS/3d-tiles/blob/main/specification/README.adoc">спецификация</a>.</li>
+  </ul>
+
+  <h3>Microsoft</h3>
+  <ul>
+    <li><b>Flight Simulator 2020/2024:</b> аэросъёмка и фотограмметрия Bing Maps примерно для 400 городов; остальной мир восстанавливает Blackshark.ai — нейросети классифицируют спутниковые снимки и строят около 1,5 млрд зданий, дорог и растительности процедурно, с заметными ошибками. Мир стримится из Azure; в облаке больше двух петабайт. <a href="https://techcrunch.com/2020/08/17/meet-the-startup-that-helped-microsoft-build-the-world-of-flight-simulator">TechCrunch</a>, <a href="https://news.xbox.com/en-us/2024/09/19/microsoft-flight-simulator-2024-preview/">Xbox Wire</a>.</li>
+    <li><b>Aurora:</b> базовая модель атмосферы на 1,3 млрд параметров (Nature, 2025). По данным Microsoft — 10-дневный прогноз 0,25° за секунды на одном GPU; Aurora 1.5 добавила почасовой шаг и ансамбли. <a href="https://www.microsoft.com/en-us/research/publication/aurora-a-foundation-model-of-the-atmosphere">публикация</a>, <a href="https://microsoft.com/en-us/research/blog/aurora-1-5-extending-open-foundation-models-for-weather-and-earth-system-applications">Aurora 1.5</a>.</li>
+    <li><b>Planetary Computer:</b> каталог геоданных по открытому стандарту STAC с API поиска и мозаик. <a href="https://learn.microsoft.com/en-us/azure/planetary-computer/stac-overview">STAC в Planetary Computer</a>.</li>
+  </ul>
+
+  <h3>Что берём в Harness 3D (Rust + wgpu)</h3>
+  <div class="take">
+    <ul>
+      <li><b>Иерархию тайлов по geometricError</b> вместо одного большого меша: глобус → регион → город → квартал. Формат 3D Tiles 1.1 + glTF читается открытыми библиотеками и не привязывает нас к поставщику.</li>
+      <li><b>Стриминг по экранной ошибке</b> с бюджетом памяти GPU — ровно та логика, которой не хватает этой странице: сейчас Земля одна текстура 2048 px, город — отдельная страница.</li>
+      <li><b>Процедурный город там, где нет съёмки</b> (идея Blackshark): у нас уже есть здания из OSM в 3D-городах; дальше — классификация по Sentinel-2.</li>
+      <li><b>STAC как каталог входных данных</b> — мы уже берём Sentinel-2 через STAC-каталог Earth Search.</li>
+    </ul>
+  </div>
+
+  <h3>Где мы сильнее</h3>
+  <div class="edge">
+    <ul>
+      <li><b>Физика, а не картинка.</b> Ветер, давление и облака здесь — реальные поля GFS; вихрь, линии тока и центры циклонов считаются из них. На странице «Атмосфера» частицы переносятся схемой Рунге–Кутты 2-го порядка.</li>
+      <li><b>Частицы на GPU в Rust.</b> В Studio (crates/harness_ide, wgpu) полёт в циклоне — 10 млн частиц; в браузере — до ~2 млн. 100 млн — цель, а не факт: нужны несколько storage-буферов (лимит размера одного буфера), compute-проход переноса и отсечение по экрану.</li>
+      <li><b>Солнце и планеты из интегратора.</b> Положения тел — свой N-тел интегратор на Rust (страница «Солнечная система»), а не готовые эфемериды.</li>
+      <li><b>Один код для Studio и браузера.</b> Предметная логика — в крейтах Rust; формат данных не зависит от поставщика карт.</li>
+    </ul>
+  </div>
+  <p class="note">Границы: цифры Microsoft (1,5 млрд объектов, 2 ПБ, скорость Aurora) — из материалов компании, независимо не проверены. Google и Microsoft выигрывают у нас по покрытию и качеству съёмки; этот глобус их не заменяет.</p>
+</aside>
+
+<div id="msg">Загружаю Землю и поля GFS…</div>
+<script src="sun-clock.js?v=20261219"></script>
+<script type="module" src="earth.js?v=20261219f"></script>
+</body>
+</html>

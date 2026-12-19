@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Флорианополис 3D: из космоса к острову Санта-Катарина, мост Эрсилиу Лус, лагуна Консейсан</title>
+<meta name="claude:search" content="Интерактивная 3D-сцена Флорианополиса (остров Санта-Катарина, Бразилия): плавный зум с орбиты до кварталов, мост Эрсилиу Лус с облётом, лагуна Консейсан и пляжи, вода с френелем, отражением неба и пеной, небо с рассеянием Рэлея и Ми. Честно разделены данные (Sentinel-2, Terrarium, OpenStreetMap) и реконструкция. Блок улучшений с автоматическими проверками.">
+<style>
+:root{--bg:#05070c;--ink:#e9eef5;--muted:#9fb0c4;--line:rgba(255,255,255,.16);--panel:rgba(9,13,21,.74);--accent:#7fd3c9;--data:#8fe3b0;--recon:#ffcf80;--bad:#ff8f8f;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.45 var(--body);overflow:hidden}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#gl:active{cursor:grabbing}
+.panel{position:fixed;background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+#bar{left:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;max-width:min(820px,calc(100% - 250px))}
+button,select{font:500 13px var(--body);color:var(--ink);background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:8px;padding:7px 11px;cursor:pointer}
+select option{background:#101521}
+button:hover,select:hover{background:rgba(255,255,255,.16)}
+button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+button.main{border-color:var(--accent)}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#hud{left:12px;bottom:12px;max-width:min(560px,calc(100% - 24px));font-size:12.5px}
+#hud h1{font:600 16px var(--body);margin:0 0 4px}
+#hud p{margin:0 0 6px;color:var(--muted)}
+#hud b{color:var(--ink)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}
+label{display:inline-flex;gap:6px;align-items:center;color:var(--muted);font-size:12px}
+input[type=range]{width:110px;accent-color:var(--accent)}
+.tag{font:11px var(--mono);border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--muted);white-space:nowrap}
+.tag.d{color:var(--data);border-color:#4a8f68}.tag.r{color:var(--recon);border-color:#a8782f}
+#alt{right:12px;top:12px;font:12px var(--mono);min-width:220px;line-height:1.6}
+#alt .k{color:var(--muted)}
+#status{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;color:var(--muted);font-size:15px;transition:opacity .6s;text-align:center;padding:20px}
+.lab{position:fixed;left:0;top:0;transform:translate(-50%,-100%);pointer-events:none;font:600 12px var(--body);color:#fff;text-shadow:0 0 3px #000,0 0 8px #000;white-space:nowrap;will-change:transform}
+.lab::after{content:"";display:block;width:1px;height:14px;background:#fff;margin:2px auto 0;opacity:.65}
+.lab.big{font-size:15px;letter-spacing:.02em}.lab.big::after{display:none}
+.lab.sea{font-style:italic;color:#bfe6ff;font-weight:500}.lab.sea::after{display:none}
+.lab.r{color:#ffe1a8}
+#more{right:12px;bottom:12px;width:min(540px,calc(100% - 24px));max-height:min(74vh,760px);overflow:auto;display:none}
+#more.open{display:block}
+#more h2{font:600 15px var(--body);margin:14px 0 6px}
+#more h2:first-child{margin-top:0}
+#more p,#more li{color:var(--muted);font-size:12.5px}
+#more ul{margin:4px 0;padding-left:18px}
+table{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font:500 11px var(--mono);text-transform:uppercase;color:var(--muted)}
+td .ok{color:var(--data)}td .warn{color:var(--recon)}td .bad{color:var(--bad)}
+.chk{font:600 13px var(--mono)}
+details summary{cursor:pointer;color:var(--accent);font-weight:500}
+.quiz{border-left:3px solid var(--recon);padding:4px 0 4px 10px;margin-top:10px}
+#fly{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:none}
+#fly.on{display:block}
+@media (max-width:760px){#bar{max-width:calc(100% - 24px)}#alt{top:auto;bottom:12px;display:none}#hud{display:none}#hud.open{display:block}}
+@media (prefers-reduced-motion:reduce){#status{transition:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="gl" aria-label="Интерактивная 3D-сцена: Земля, остров Санта-Катарина и Флорианополис"></canvas>
+<div id="status" role="status">Загрузка Флорианополиса: рельеф, снимки Sentinel-2, здания OpenStreetMap…</div>
+<div id="labels" aria-hidden="true"></div>
+
+<div id="bar" class="panel" role="toolbar" aria-label="Перелёты">
+  <button id="b-space">Обратно в космос</button>
+  <button id="b-dive" class="main">С орбиты к острову</button>
+  <button id="b-bridge">Мост Эрсилиу Лус</button>
+  <button id="b-fly" class="main">Облёт моста</button>
+  <button id="b-lagoa">Лагуна Консейсан</button>
+  <button id="b-beach">Пляжи востока</button>
+  <select id="goto" aria-label="Перелёт к месту">
+    <option value="">Ещё места…</option>
+    <option value="centro">Центр и Бейра-Мар</option>
+    <option value="joaquina">Дюны Жоакина</option>
+    <option value="campeche">Кампеше и остров</option>
+    <option value="north">Северные пляжи</option>
+    <option value="south">Юг острова</option>
+    <option value="island">Весь остров</option>
+  </select>
+  <button id="b-tour">Тур</button>
+</div>
+
+<div id="alt" class="panel" aria-live="off">…</div>
+
+<div id="hud" class="panel">
+  <a class="h3d-home" href="project-overview.html" target="_top" style="pointer-events:auto;display:inline-block;margin:0 0 6px;font:500 13px/1.3 'IBM Plex Sans',system-ui,sans-serif;color:#fff;text-decoration:none;background:#16131cc8;border:1px solid #ffffff3a;border-radius:8px;padding:4px 10px">← Harness 3D</a>
+  <h1>Флорианополис · остров Санта-Катарина</h1>
+  <p>Колесо или щипок — плавный зум от орбиты до кварталов. Левая кнопка двигает землю, правая (или Shift) вращает и наклоняет. Любой перелёт прерывается движением мыши.</p>
+  <p><span class="tag d">данные</span> рельеф Terrarium и <code>floripa.dem</code>, снимки Sentinel-2 (10 м и мозаика), Blue Marble, здания, кольцо высот и мосты из OpenStreetMap (ODbL), береговая линия.<br>
+  <span class="tag r">реконструкция</span> форма моста Эрсилиу Лус по известным размерам, настилы других мостов, окна, волны и пена, небо, дымка, подписи вручную.</p>
+  <div class="row">
+    <label>Время <input id="hour" type="range" min="5.6" max="19.6" step="0.05" value="16.4"><span id="hourv">16:24</span></label>
+    <label>Дымка <input id="haze" type="range" min="0.3" max="8" step="0.1" value="2.4"></label>
+  </div>
+  <div class="row">
+    <button id="t-lab" aria-pressed="true">Подписи</button>
+    <button id="t-plan" aria-pressed="false">План OSM</button>
+    <button id="t-wave" aria-pressed="true">Волны и пена</button>
+    <button id="t-more" aria-pressed="false" aria-controls="more">Данные и улучшения</button>
+  </div>
+</div>
+
+<button id="fly" class="panel" aria-label="Остановить облёт">Остановить облёт</button>
+
+<aside id="more" class="panel" aria-label="Данные, реконструкция и улучшения">
+  <h2>Что здесь данные, а что реконструкция</h2>
+  <table>
+    <thead><tr><th>Слой</th><th>Источник</th><th>Статус</th></tr></thead>
+    <tbody>
+      <tr><td>Земля из космоса</td><td>Solar System Scope, CC BY 4.0 (<code>assets/solar/2.jpg</code>)</td><td><span class="tag d">данные</span></td></tr>
+      <tr><td>Регион 8° × 6°</td><td>NASA GIBS Blue Marble (<code>floripa-region.jpg</code>), рельеф Terrarium z8</td><td><span class="tag d">данные</span></td></tr>
+      <tr><td>Остров 0,8° × 0,6°</td><td>Sentinel-2 мозаика (<code>floripa-local.jpg</code>), рельеф Terrarium z12</td><td><span class="tag d">данные</span></td></tr>
+      <tr><td>Центр, лагуна, Жоакина</td><td>Sentinel-2 L2A TCI 22JGQ 21.08.2026, 10 м, окно 0,26° × 0,21°</td><td><span class="tag d">данные</span></td></tr>
+      <tr><td>Рельеф центра</td><td><code>floripa.dem</code>: Terrarium z12, шаг ≈ 34 м, 0,25 м по высоте</td><td><span class="tag d">данные</span></td></tr>
+      <tr><td>Здания центра</td><td><code>floripa.bin</code> (2353 объёма) и <code>.rim</code> (2938 блоков) из OpenFreeMap © OSM</td><td><span class="tag d">данные</span> контуры и высоты · <span class="tag r">реконструкция</span> окна, цвет</td></tr>
+      <tr><td>Береговая линия</td><td>План OSM в центре (4 м), вне его — классификация цвета Sentinel-2 + высоты; рамка лагуны задана вручную</td><td><span class="tag d">данные</span> + <span class="tag r">правило</span></td></tr>
+      <tr><td>Мост Эрсилиу Лус</td><td>Ось и длина — линия OSM (<code>.roads</code>, флаг моста). Пилоны 75 м, пролёт 339,5 м, цепи, фермы — по справочным размерам</td><td><span class="tag r">реконструкция</span></td></tr>
+      <tr><td>Мосты Колумбу Салис и Педру Иву</td><td>Ось и ширина из <code>.roads</code>, профиль настила и опоры условные</td><td><span class="tag r">реконструкция</span></td></tr>
+      <tr><td>Вода</td><td>Цвет толщи — снимок Sentinel-2; глубина — Terrarium; волны, френель, отражение неба, пена — модель</td><td><span class="tag r">модель</span></td></tr>
+      <tr><td>Небо и дымка</td><td>Однократное рассеяние Рэлея и Ми, Солнце на 18 декабря по широте острова</td><td><span class="tag r">модель</span></td></tr>
+      <tr><td>Подписи</td><td>Координаты сняты вручную по снимку, точность ≈ 0,3–1 км</td><td><span class="tag r">вручную</span></td></tr>
+    </tbody>
+  </table>
+
+  <h2>Как улучшить Флорианополис</h2>
+  <p>Каждый пункт проверяется на этой странице: столбец «Проверка» считается в браузере по загруженным данным.</p>
+  <table>
+    <thead><tr><th>Пункт</th><th>Сейчас</th><th>Проверка</th></tr></thead>
+    <tbody id="checks"><tr><td colspan="3">Проверки появятся после загрузки…</td></tr></tbody>
+  </table>
+
+  <h2>Как это устроено</h2>
+  <p><b>Просто.</b> Сцена — это одна Земля в метрах вокруг моста. Чем ближе камера, тем подробнее слой: глобус, затем регион, остров и окно 10 м. Каждый пиксель спрашивает маску: вода или суша. Вода рисуется своим шейдером, суша — снимком на рельефе.</p>
+  <p><b>Пример.</b> Над лагуной Консейсан маска Sentinel-2 говорит «вода». Шейдер берёт цвет воды со снимка, добавляет отражение неба по Френелю и солнечный блик. Пены почти нет, потому что лагуна закрыта от океанской зыби.</p>
+  <p><b>Границы.</b> Рельеф с шагом 34–125 м сглаживает обрывы. Маска воды по цвету ошибается у тёмных мангров. Форма моста не фотограмметрия, а модель по размерам.</p>
+  <details class="quiz"><summary>Проверь себя</summary><p style="margin-top:6px"><b>Почему пена у Жоакины есть, а в заливе Баия-Сул почти нет?</b> Канал маски «открытость» равен 255 только у воды, связанной с Атлантикой. Залив закрыт островом, поэтому прибой в нём слабый. Граница: это правило, а не модель волн.</p></details>
+
+  <h2>Источники и лицензии</h2>
+  <ul>
+    <li>Contains modified Copernicus Sentinel data 2025–2026 (Element 84 Earth Search, TCI 22JGQ).</li>
+    <li>Mapzen Terrain Tiles (Terrarium) на AWS Open Data: SRTM, GMTED, ETOPO1 и др.</li>
+    <li>OpenFreeMap 20261214_190122_pt, © OpenMapTiles, © OpenStreetMap contributors, ODbL 1.0.</li>
+    <li>NASA GIBS Blue Marble; Solar System Scope, CC BY 4.0.</li>
+    <li>Подготовка: <code>docs/city-data/floripa/make_floripa_data.py</code>.</li>
+  </ul>
+</aside>
+<script type="module" src="city-floripa.js"></script>
+<script>/* back link: in the artifact the overview page is index.html */
+if (!/^(127\.0\.0\.1|localhost)$/.test(location.hostname) && location.protocol !== 'file:') document.querySelectorAll('a[href="project-overview.html"]').forEach((a) => a.href = 'index.html');</script>
+<!-- Солнечные часы: то же время UTC, что на глобусе «Планета Земля» -->
+<script src="sun-clock.js?v=20261219" data-lat="-27.5954" data-lon="-48.5480" data-tz="-3" data-input="hour" data-kind="hour"></script>
+</body>
+</html>

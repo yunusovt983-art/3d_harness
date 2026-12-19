@@ -1,0 +1,56 @@
+{
+ "tile": 256,
+ "zmin": 7,
+ "zmax": 10,
+ "regions": [
+  {
+   "id": "maxwell",
+   "name": "Горы Максвелла и кратер Клеопатра",
+   "z": 7,
+   "x": 128,
+   "y": 16,
+   "nx": 6,
+   "ny": 3,
+   "gain": 1.1904,
+   "offset": 9.87,
+   "cells_fit": 1238,
+   "residual_rms": 11.34,
+   "nodata_fraction": 0.0975,
+   "filled_from_other_looks": {
+    "stereo": 6634733
+   },
+   "nodata_after_fill": 0.0035,
+   "tiles": 1530
+  },
+  {
+   "id": "maat",
+   "name": "Гора Маат",
+   "z": 7,
+   "x": 9,
+   "y": 63,
+   "nx": 2,
+   "ny": 2,
+   "gain": 1.1648,
+   "offset": 9.83,
+   "cells_fit": 320,
+   "residual_rms": 6.66,
+   "nodata_fraction": 0.0006,
+   "filled_from_other_looks": {
+    "right": 9009
+   },
+   "nodata_after_fill": 0.0,
+   "tiles": 340
+  }
+ ],
+ "source": "Magellan SAR FMAP left look 75 m (USGS Astrogeology, NSSDC), public domain",
+ "url": "https://astrogeology.usgs.gov/search/map/venus_magellan_sar_fmap_left_look_global_mosaic_75m",
+ "brightness": "calibrated to C3-MIDR DN by least squares over radar.jpg cells, per cell DN offset solved for equal mean brightness under the shared tone curve (radar.json), bilinear across cells; NoData → radar.jpg; left-look NoData filled from right look, then stereo look, each shifted per row by its DN difference to left look (overlap and gap edges, smoothed over ±64 rows)",
+ "path": "planet-data/venus/fmap/{z}/{ax}_{ay}.jpg",
+ "atlas": "tile (z, x, y) is cell (x mod 2^g, y mod 2^g) of file z/(x>>g)_(y>>g).jpg, g = 2 for z >= 9, 1 for z = 8, 0 for z = 7",
+ "atlas_shift": {
+  "7": 0,
+  "8": 1,
+  "9": 2,
+  "10": 2
+ }
+}

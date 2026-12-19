@@ -1,0 +1,1046 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>11Б91 / РД-0410 · цифровой стенд Harness_3D</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #e1f1f6;
+      --muted: #6f96a4;
+      --dim: #3e6470;
+      --line: rgba(96, 169, 190, .25);
+      --line-strong: rgba(96, 202, 225, .56);
+      --cyan: #64d9ee;
+      --cyan-soft: rgba(100, 217, 238, .55);
+      --orange: #ff9a5c;
+      --orange-soft: rgba(255, 154, 92, .34);
+      --panel: rgba(4, 12, 17, .62);
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      color: var(--ink);
+      background:
+        radial-gradient(720px 640px at 49% 48%, #10313b 0%, #0a1d26 34%, #050c12 67%, #020509 100%);
+      font-family: var(--sans);
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: .42;
+      background-image:
+        linear-gradient(rgba(89, 158, 176, .055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(89, 158, 176, .055) 1px, transparent 1px);
+      background-size: 58px 58px;
+      mask-image: radial-gradient(ellipse 72% 72% at 48% 48%, #000 12%, transparent 78%);
+    }
+    body::after {
+      content: "";
+      position: fixed;
+      left: 0;
+      right: 0;
+      top: -25%;
+      height: 22%;
+      z-index: 1;
+      pointer-events: none;
+      background: linear-gradient(180deg, transparent, rgba(116, 220, 240, .035), transparent);
+      animation: scanlamp 19s linear infinite;
+    }
+    @keyframes scanlamp { to { transform: translateY(690%); } }
+    #app, #app canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    .frame { position: fixed; inset: 22px; z-index: 1; border: 1px solid var(--line); border-radius: 2px; pointer-events: none; }
+    .frame::before, .frame::after {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      border-color: var(--cyan-soft);
+    }
+    .frame::before { top: -1px; left: -1px; border-top: 1px solid; border-left: 1px solid; }
+    .frame::after { right: -1px; bottom: -1px; border-right: 1px solid; border-bottom: 1px solid; }
+
+    header { position: fixed; left: 58px; top: 46px; z-index: 4; width: min(560px, 43vw); pointer-events: none; }
+    .eyebrow { display: flex; align-items: center; gap: 10px; font: 10px/1.4 var(--mono); letter-spacing: .22em; color: var(--muted); text-transform: uppercase; }
+    .eyebrow::before { content: ""; width: 8px; height: 8px; border: 1px solid var(--cyan); transform: rotate(45deg); box-shadow: 0 0 12px var(--cyan-soft); }
+    h1 { margin: 15px 0 4px; font-size: clamp(40px, 4.3vw, 68px); line-height: .92; letter-spacing: -.055em; font-weight: 560; }
+    h1 span { color: var(--cyan); font-weight: 180; padding: 0 .1em; }
+    .lede { margin: 12px 0 0; max-width: 410px; font-size: 13px; line-height: 1.55; color: #98b3be; }
+    .lede b { color: #d5e9ef; font-weight: 500; }
+
+    .pipeline { display: flex; align-items: stretch; gap: 0; margin-top: 22px; width: max-content; max-width: 100%; }
+    .pipebox { padding: 8px 12px 7px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .pipebox:first-child { border-left: 1px solid var(--line); }
+    .pipebox:last-child { border-right: 1px solid var(--line); }
+    .pipebox i { display: block; font: normal 8px/1.2 var(--mono); color: var(--dim); letter-spacing: .16em; }
+    .pipebox b { display: block; margin-top: 4px; font: 500 11px/1.4 var(--mono); color: #b7d6df; }
+    .pipebox b em { font-style: normal; color: var(--cyan); }
+    .pipebox + .pipebox { border-left: 1px solid var(--line); }
+
+    .top-right { position: fixed; right: 56px; top: 50px; z-index: 5; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+    .badge { display: inline-flex; align-items: center; gap: 8px; padding: 8px 13px; border: 1px solid var(--orange-soft); border-radius: 999px; background: rgba(18, 12, 8, .46); color: #f0b593; font: 9px/1 var(--mono); letter-spacing: .14em; white-space: nowrap; }
+    .badge::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 9px var(--orange); }
+    .source { color: #86b8c4; font: 10px/1.4 var(--mono); letter-spacing: .04em; text-decoration: none; pointer-events: auto; }
+    .source:hover { color: var(--cyan); }
+
+    .readout { position: fixed; right: 56px; top: 157px; z-index: 4; width: 214px; pointer-events: none; border-left: 1px solid var(--line); padding-left: 17px; }
+    .readout-k { margin: 0 0 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line); font: 9px/1.2 var(--mono); letter-spacing: .19em; color: var(--dim); }
+    .readout dl { margin: 0; display: grid; gap: 12px; }
+    .readout div { display: grid; gap: 2px; }
+    .readout dt { font: 8px/1.2 var(--mono); letter-spacing: .18em; color: var(--dim); }
+    .readout dd { margin: 0; font: 11px/1.44 var(--mono); color: #a8c8d2; }
+    .readout dd.warn { color: #ecb394; }
+
+    .heat-panel { position: fixed; right: 56px; top: 402px; z-index: 4; width: 214px; padding-left: 17px; border-left: 1px solid rgba(255, 154, 92, .4); pointer-events: none; }
+    .heat-k { display: flex; align-items: center; gap: 7px; margin: 0 0 11px; padding-bottom: 8px; border-bottom: 1px solid rgba(255, 154, 92, .2); color: #f2b48d; font: 9px/1.2 var(--mono); letter-spacing: .16em; }
+    .heat-k::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: #ff8c4b; box-shadow: 0 0 11px #ff8a46; }
+    .phase { display: flex; align-items: center; gap: 6px; margin: 0 0 10px; color: #a9c7d1; font: 9px/1.25 var(--mono); letter-spacing: .07em; }
+    .phase::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: #5c8794; }
+    body.engine-running .phase { color: #ffc29b; }
+    body.engine-running .phase::before { background: #ff8c4b; box-shadow: 0 0 8px #ff8a46; }
+    .meters { display: grid; gap: 6px; margin-top: 13px; }
+    .meter { display: flex; align-items: center; gap: 6px; color: #7096a3; font: 8px/1.15 var(--mono); letter-spacing: .05em; }
+    .meter span { width: 60px; flex: none; }
+    .meter i { display: block; flex: 1; height: 3px; background: rgba(96,169,190,.17); overflow: hidden; }
+    .meter b { display: block; width: 0; height: 100%; background: linear-gradient(90deg, rgba(100,217,238,.72), #ff9a5c); transition: width .12s linear; }
+    .meter em { width: 52px; flex: none; text-align: right; font-style: normal; color: #bdd5de; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .isp-line { margin: 10px 0 0; color: #83a7b3; font: 8px/1.55 var(--mono); letter-spacing: .03em; white-space: nowrap; }
+    .isp-line b { color: #ffd0ac; font-weight: 500; font-variant-numeric: tabular-nums; }
+    .heat-track { position: relative; height: 8px; border: 1px solid rgba(125, 170, 183, .24); border-radius: 2px; overflow: hidden; background: linear-gradient(90deg, #3a9fb7 0%, #74ddeb 20%, #f7c56e 49%, #ff8f47 72%, #ff4b25 100%); box-shadow: 0 0 16px rgba(255, 95, 42, .2); }
+    .heat-sweep { position: absolute; top: -2px; bottom: -2px; width: 28px; left: 0; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(255, 255, 225, .95), rgba(255, 180, 83, .45) 45%, transparent 72%); filter: blur(1px); animation: heatflow 3.8s ease-in-out infinite alternate; }
+    @keyframes heatflow { from { left: 2%; } to { left: 82%; } }
+    .heat-labels { display: flex; justify-content: space-between; margin-top: 5px; color: #6f96a4; font: 8px/1.2 var(--mono); letter-spacing: .04em; }
+    .heat-note { margin: 12px 0 0; color: #7f9da7; font: 10px/1.55 var(--mono); }
+    .heat-note b { color: #c7b1a0; font-weight: 400; }
+    button.power { border-color: rgba(255, 154, 92, .42); color: #ffceb0; }
+    button.power.running { border-color: rgba(255, 112, 62, .82); background: rgba(80, 26, 11, .64); color: #ffe6d2; box-shadow: 0 0 18px rgba(255,100,40,.15); }
+
+    .side-ruler { position: fixed; right: 25px; top: 27%; bottom: 27%; width: 8px; z-index: 2; opacity: .55; pointer-events: none; background: repeating-linear-gradient(to bottom, transparent 0 14px, var(--line-strong) 14px 15px, transparent 15px 29px); }
+    .side-ruler::after { content: "Y"; position: absolute; right: 0; top: -20px; color: var(--dim); font: 9px/1 var(--mono); }
+
+    .hint { position: fixed; left: 58px; bottom: 53px; z-index: 4; max-width: 440px; font: 10px/1.75 var(--mono); letter-spacing: .015em; color: var(--muted); pointer-events: none; }
+    .hint b { font-weight: 500; color: #c5dce4; }
+    .hint .key { display: inline-block; margin: 0 2px; padding: 0 4px; border: 1px solid var(--line); border-radius: 2px; color: #b2d4dd; font-size: 9px; }
+
+    .controls { position: fixed; right: 56px; bottom: 50px; z-index: 8; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 540px; }
+    button { border: 1px solid var(--line); border-radius: 3px; background: rgba(5, 15, 21, .78); color: #8caeba; padding: 8px 10px 7px; font: 10px/1.2 var(--mono); letter-spacing: .03em; cursor: pointer; backdrop-filter: blur(12px); transition: border-color .18s, color .18s, background .18s; }
+    button:hover { border-color: var(--cyan-soft); color: var(--ink); }
+    button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+    button.on { border-color: rgba(100, 217, 238, .47); background: rgba(15, 54, 66, .58); color: #c5f0f8; }
+
+    .status { position: fixed; left: 50%; bottom: 54px; transform: translateX(-50%); z-index: 5; max-width: 36vw; text-align: center; pointer-events: none; font: 9px/1.4 var(--mono); letter-spacing: .06em; color: var(--dim); }
+    .status.ready { color: var(--muted); }
+    .status.ready::before { content: ""; display: inline-block; width: 5px; height: 5px; margin-right: 6px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 8px var(--cyan); vertical-align: 1px; }
+    .status.error { color: #ffad8b; }
+
+    .callout { position: fixed; z-index: 4; display: flex; align-items: center; gap: 0; pointer-events: none; opacity: 0; transition: opacity .3s; }
+    .callout.on { opacity: 1; }
+    .callout[data-side="right"] { transform: translate(0, -50%); }
+    .callout[data-side="left"] { flex-direction: row-reverse; transform: translate(-100%, -50%); }
+    .callout .node { flex: none; width: 8px; height: 8px; border: 1px solid var(--cyan); border-radius: 50%; box-shadow: 0 0 12px var(--cyan-soft), inset 0 0 4px var(--cyan-soft); }
+    .callout .bar { flex: none; width: 31px; height: 1px; background: linear-gradient(90deg, var(--cyan-soft), rgba(100, 217, 238, .2)); }
+    .callout[data-side="left"] .bar { background: linear-gradient(270deg, var(--cyan-soft), rgba(100, 217, 238, .2)); }
+    .callout .tag { display: grid; gap: 2px; padding: 5px 8px 4px; border-left: 1px solid var(--cyan-soft); background: linear-gradient(90deg, rgba(7, 23, 29, .65), rgba(7, 23, 29, .12)); }
+    .callout[data-side="left"] .tag { text-align: right; border-left: 0; border-right: 1px solid var(--cyan-soft); background: linear-gradient(270deg, rgba(7, 23, 29, .65), rgba(7, 23, 29, .12)); }
+    .callout b { color: #cae5ed; font: 9px/1.15 var(--mono); letter-spacing: .1em; white-space: nowrap; }
+    .callout em { color: var(--muted); font: 8px/1.15 var(--mono); font-style: normal; white-space: nowrap; }
+
+    .no-labels .callout { opacity: 0 !important; }
+
+    .corner-code { position: fixed; left: 58px; bottom: 28px; z-index: 4; font: 8px/1 var(--mono); letter-spacing: .16em; color: #294a55; pointer-events: none; }
+
+    .physics-overlay { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(1, 6, 9, .82); backdrop-filter: blur(11px); opacity: 0; visibility: hidden; transition: opacity .22s, visibility .22s; }
+    .physics-overlay.open { opacity: 1; visibility: visible; }
+    .physics-card { position: relative; width: min(920px, 100%); max-height: 90vh; overflow: auto; padding: 30px 36px 28px; border: 1px solid rgba(100, 217, 238, .36); background: linear-gradient(145deg, rgba(8, 27, 35, .985), rgba(3, 10, 14, .985)); box-shadow: 0 30px 110px rgba(0, 0, 0, .72); color: #b8d4de; }
+    .physics-kicker { color: #63d9ee; font: 9px/1.2 var(--mono); letter-spacing: .17em; }
+    .physics-card h2 { margin: 12px 0 9px; color: #e4f4f8; font: 560 38px/1.06 var(--sans); letter-spacing: -.035em; }
+    .physics-lead { margin: 0 0 23px; max-width: 760px; color: #8aa9b4; font: 13px/1.55 var(--sans); }
+    .physics-grid { display: grid; grid-template-columns: 1.06fr .94fr; gap: 28px; }
+    .physics-col { display: grid; align-content: start; gap: 16px; }
+    .physics-step h3, .physics-box h3 { margin: 0 0 6px; color: #d8eef4; font: 500 15px/1.25 var(--sans); }
+    .physics-step h3 span { display: inline-block; margin-right: 7px; color: #ff9a5c; font: 10px/1.2 var(--mono); letter-spacing: .08em; }
+    .physics-step p, .physics-box p { margin: 0; font-size: 12px/1.6 var(--sans); color: #90aeb9; }
+    .physics-step code, .physics-box code { color: #c8e9f0; font: 11px/1 var(--mono); }
+    .formula { margin: 9px 0 0; padding: 8px 11px; border-left: 2px solid var(--orange); background: rgba(255, 154, 92, .055); color: #ffe2c8; font: 12px/1.7 var(--mono); }
+    .physics-box { padding: 12px 14px; border: 1px solid rgba(96,169,190,.2); background: rgba(13, 38, 47, .34); }
+    .physics-box.warn { border-color: rgba(255,154,92,.3); background: rgba(51, 25, 12, .25); }
+    .physics-close { position: absolute; right: 16px; top: 13px; padding: 3px 9px; font-size: 20px; line-height: 1.2; color: #8fb4bf; }
+    .physics-source { margin: 16px 0 0; color: #6c929f; font: 10px/1.5 var(--mono); }
+    .physics-source a { color: #8ad9e9; }
+    @media (max-width: 720px) {
+      .physics-grid { grid-template-columns: 1fr; }
+      .physics-card { padding: 24px 21px 20px; }
+      .physics-card h2 { font-size: 29px; padding-right: 30px; }
+    }
+
+    @media (max-width: 980px) {
+      .readout, .side-ruler, .heat-panel { display: none; }
+      header { width: 58vw; }
+      .pipeline .pipebox:nth-child(n+4) { display: none; }
+      .status { display: none; }
+      .hint { max-width: 35vw; }
+      .callout em { display: none; }
+    }
+    @media (max-width: 700px) {
+      header { left: 26px; top: 30px; width: 70vw; }
+      .top-right { right: 26px; top: 28px; }
+      .source { display: none; }
+      .frame { inset: 12px; }
+      .hint { left: 26px; bottom: 105px; max-width: 70vw; }
+      .controls { right: 20px; left: 20px; bottom: 58px; justify-content: flex-start; max-width: none; }
+      .corner-code { left: 26px; bottom: 27px; }
+      .callout .bar, .callout .tag { display: none; }
+      .callout .node { width: 7px; height: 7px; }
+      .pipeline { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      body::after { animation: none; }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app" aria-label="Интерактивный 3D-макет 11Б91 / РД-0410"></div>
+  <div class="frame"></div>
+  <div class="side-ruler"></div>
+
+  <header>
+    <div class="eyebrow">Harness_3D · цифровой стенд · опыт 01</div>
+    <h1>11Б91 <span>/</span> РД-0410</h1>
+    <p class="lede">Параметрический макет по присланному видео.<br><b>146 узлов</b> · <b>109 400 треугольников</b> · <b>12 материалов</b>.</p>
+    <div class="pipeline" aria-label="Путь от видео к модели">
+      <div class="pipebox"><i>ВХОД</i><b>7:49 · 480p</b></div>
+      <div class="pipebox"><i>РАЗМЕТКА</i><b>74 склейки</b></div>
+      <div class="pipebox"><i>ВЫВОД</i><b><em>concept_only</em></b></div>
+      <div class="pipebox"><i>ФАЙЛ</i><b>GLB · 146 узлов</b></div>
+    </div>
+  </header>
+
+  <div class="top-right">
+    <div class="badge">УЧЕБНЫЙ КОНЦЕПТ · НЕ ФИЗИЧЕСКИЙ ЗАПУСК</div>
+    <a class="source" href="https://youtu.be/35jLkIaA5WQ" target="_blank" rel="noopener">источник · youtu.be/35jLkIaA5WQ ↗</a>
+  </div>
+
+  <aside class="readout" aria-label="Паспорт макета">
+    <p class="readout-k">КАРТОЧКА ОБЪЕКТА</p>
+    <dl>
+      <div><dt>ИСТОЧНИК</dt><dd>480×360 · 25 fps · 469,3 с</dd></div>
+      <div><dt>ГЕОМЕТРИЯ</dt><dd>146 узлов · 109 400 граней</dd></div>
+      <div><dt>МАСШТАБ</dt><dd class="warn">не подтверждён · единицы условны</dd></div>
+      <div><dt>РЕЖИМ</dt><dd>ручная разметка · <span style="color:var(--orange)">concept_only</span></dd></div>
+    </dl>
+  </aside>
+
+  <section class="heat-panel" aria-label="Расчётные величины 0-D модели">
+    <p class="heat-k">0-D ФИЗИКА · РАЗОГРЕВ H<sub>2</sub></p>
+    <p class="phase" id="phase">ЗАГРУЗКА</p>
+    <div class="heat-track" aria-hidden="true"><span class="heat-sweep"></span></div>
+    <div class="heat-labels" aria-hidden="true"><span>ВХОД</span><span>ВЫХОД</span></div>
+    <div class="meters" aria-label="Расчётные величины модели">
+      <div class="meter"><span>МОЩНОСТЬ</span><i><b id="meter-power"></b></i><em id="val-power">0</em></div>
+      <div class="meter"><span>ТЕМП. АЗ</span><i><b id="meter-temp"></b></i><em id="val-temp">0</em></div>
+      <div class="meter"><span>РАСХОД H₂</span><i><b id="meter-flow"></b></i><em id="val-flow">0</em></div>
+      <div class="meter"><span>ТЯГА</span><i><b id="meter-thrust"></b></i><em id="val-thrust">0</em></div>
+    </div>
+    <p class="isp-line">I<sub>sp</sub> <b id="val-isp">0</b> с · t<sub>мод</sub> <b id="val-time">0,0</b> с · показ ×<span id="val-scale">10</span></p>
+    <p class="heat-note">Тепло: ТВЭЛ → H₂ → сопло.<br><b>0-D: точечная кинетика + баланс энергии.</b></p>
+  </section>
+
+  <div class="hint">
+    <b>Тяните</b> — орбита · <b>колесо</b> — масштаб · <b>ПКМ</b> — сдвиг<br>
+    <span class="key">Space</span> вращение · <span class="key">X</span> рентген · <span class="key">F</span> частицы · <span class="key">T</span> пуск/стоп · <span class="key">R</span> сброс<br>
+    Форма по кадрам. Отражённый свет и подсветка — постановочные.
+  </div>
+
+  <div class="controls" aria-label="Управление просмотром">
+    <button id="spin" type="button" aria-pressed="true" class="on">Вращение</button>
+    <button id="xray" type="button" aria-pressed="false">Рентген</button>
+    <button id="flow" type="button" aria-pressed="true" class="on">Частицы</button>
+    <button id="power" type="button" aria-pressed="false" class="power">▶ ПУСК</button>
+    <button id="labels" type="button" aria-pressed="true" class="on">Подписи</button>
+    <button id="physics-toggle" type="button" aria-pressed="false">Физика</button>
+    <button id="materials-toggle" type="button" aria-pressed="false">Материалы</button>
+    <button id="reset" type="button">Сброс</button>
+  </div>
+
+  <div class="status" id="status">Загрузка цифрового макета…</div>
+  <div class="corner-code">H3D · VIDEO RECON / EVIDENCE-FIRST</div>
+
+  <aside class="callout" id="callout-nozzle" data-side="right"><span class="node"></span><span class="bar"></span><span class="tag"><b>01 · СОПЛО</b><em>контур по 0:20–0:32</em></span></aside>
+  <aside class="callout" id="callout-core" data-side="right"><span class="node"></span><span class="bar"></span><span class="tag"><b>02 · АКТИВНАЯ ЗОНА</b><em>условные стержни · 1:12–1:46</em></span></aside>
+  <aside class="callout" id="callout-drums" data-side="left"><span class="node"></span><span class="bar"></span><span class="tag"><b>03 · БАРАБАНЫ</b><em>условная схема · 0:54–1:06</em></span></aside>
+  <aside class="callout" id="callout-pump" data-side="left"><span class="node"></span><span class="bar"></span><span class="tag"><b>04 · ТУРБОНАСОС</b><em>трассы контуров придуманы</em></span></aside>
+  <aside class="callout" id="callout-plume" data-side="right"><span class="node"></span><span class="bar"></span><span class="tag"><b>05 · РАЗОГРЕТАЯ СТРУЯ</b><em>условный цвет · не температура</em></span></aside>
+
+  <section class="physics-overlay" id="physics-overlay" aria-hidden="true">
+    <article class="physics-card" role="dialog" aria-modal="true" aria-labelledby="physics-title">
+      <button class="physics-close" id="physics-close" type="button" aria-label="Закрыть описание физики">×</button>
+      <div class="physics-kicker">HARNESS_3D · 0-D МОДЕЛЬ РД-0410 · НЕ CFD</div>
+      <h2 id="physics-title">Физика процесса — по уравнениям</h2>
+      <p class="physics-lead">Точечная кинетика нейтронов + тепловой баланс активной зоны + энергия сопла. Числа в панели справа считаются этой моделью, а не назначаются «для вида». Материаловедческий слой — в кнопке «Материалы».</p>
+      <div class="physics-grid">
+        <section class="physics-col">
+          <div class="physics-step">
+            <h3><span>01</span> Кинетика нейтронов</h3>
+            <p>Одна эффективная группа запаздывающих нейтронов. Мощность деления <code>P</code> и концентрация-эквивалент <code>C</code> связаны с реактивностью <code>ρ</code>:</p>
+            <div class="formula">dP/dt = ((ρ − β_eff)/Λ)·P + λ·C<br>dC/dt = (β_eff/Λ)·P − λ·C<br>ρ = ρ_барабанов − α_T·(T − T_вх)</div>
+            <p><code>β_eff = 6.5·10⁻³</code>, <code>Λ = 10⁻⁴ с</code>, <code>λ = 0.08 с⁻¹</code>. Пуск: <code>ρ = +5.0·10⁻³</code> после установления расхода. Останов: <code>ρ = −0.05</code>. <code>α_T = 1.85·10⁻⁶ К⁻¹</code> — калибровка: обратная связь обнуляет <code>ρ</code> при 3000 K.</p>
+          </div>
+          <div class="physics-step">
+            <h3><span>02</span> Тепловой баланс активной зоны</h3>
+            <div class="formula">C_АЗ · dT/dt = P − ṁ · cp_eff · (T − T_вх)</div>
+            <p><code>cp_eff = 18.36 кДж/(кг·К)</code> следует из <code>P/(ṁ·ΔT)</code> при 196 МВт, 3.95 кг/с и 2700 K. <code>T_вх = 300 K</code>. <code>C_АЗ = 1.0 МДж/К</code> — оценка (≈2000 кг × 500 Дж/(кг·К)), не паспортная величина.</p>
+          </div>
+        </section>
+        <section class="physics-col">
+          <div class="physics-step">
+            <h3><span>03</span> Сопло, тяга и удельный импульс</h3>
+            <div class="formula">v_e = √(2·η_сопла·cp_eff·(T − T_вх))<br>F = ṁ·v_e &nbsp; + &nbsp; (p_e − p_a)·A_e<br>I_sp = v_e / g₀</div>
+            <p>КПД сопла <code>η = 0.803</code> откалиброван по опорным 910 с; член давления отдельно не разрешён. В опорной точке: <code>ṁ = 3.953 кг/с</code>, <code>T = 3000 K</code> → <code>v_e = 8.92 км/с</code> → <code>F = 35.28 кН</code>, <code>I_sp = 910 с</code>.</p>
+          </div>
+          <div class="physics-box">
+            <h3>Что считается на экране</h3>
+            <p>Мощность деления (МВт), средняя температура АЗ (K), расход H₂ (кг/с), тяга (кН), I<sub>sp</sub> (с). Времена: насос и расход имеют инерцию <code>τ = 4 и 3 с</code>; при останове вводится <code>ρ = −0.05</code>, мощность падает быстро, а продувка снимает остаточное тепло.</p>
+          </div>
+          <div class="physics-box warn">
+            <h3>Границы модели</h3>
+            <p>0-D: нет пространственной нейтроники, CFD, теплопроводности, распада продуктов деления, конкретных материалов и радиационной безопасности. β_eff, Λ, λ, α_T, C_АЗ и τ — порядковые оценки, не измеренные параметры РД-0410; модель не валидирована по его испытаниям. Время показа ускорено ×10; <code>t_мод</code> — секунды модели. Геометрия по-прежнему <code>concept_only</code>.</p>
+          </div>
+        </section>
+      </div>
+      <p class="physics-source">Опорные данные: <a href="https://ru.wikipedia.org/wiki/%D0%A0%D0%94-0410" target="_blank" rel="noopener">РД-0410, Википедия</a>, и открытые сводные таблицы. Числа — оценка 0-D модели, не паспорт изделия.</p>
+    </article>
+  </section>
+
+  <section class="physics-overlay" id="materials-overlay" aria-hidden="true">
+    <article class="physics-card" role="dialog" aria-modal="true" aria-labelledby="materials-title">
+      <button class="physics-close" id="materials-close" type="button" aria-label="Закрыть материалы">×</button>
+      <div class="physics-kicker">HARNESS_3D · МАТЕРИАЛОВЕДЕНИЕ · СВИДЕТЕЛЬСТВА РОЛИКА</div>
+      <h2 id="materials-title">Материалы по ролику</h2>
+      <p class="physics-lead">Отрезок 0:20–1:05 расшифрован дословно: диктор называет гетерогенный реактор на тепловых нейтронах, ZrH₂-замедлитель, бериллиевый отражатель с барабанами и ТВЭЛ. Это подтверждает 0:35 и 0:42. Кадры 0:28–0:50 — CGI без титров: в корпус вставляют кассету с каналами, к ней подходят трубки. 2:50 и 4:33 пока — по сообщению зрителя и кадрам: автоматическая транскрипция этих отрезков недоступна. Это слой свидетельств, а не паспорт материалов и не вход 0-D расчёта.</p>
+      <div class="physics-grid">
+        <section class="physics-col">
+          <div class="physics-step">
+            <h3><span>0:35</span> Замедлитель — гидрид циркония</h3>
+            <p>ZrH₂: лёгкие ядра водорода эффективно замедляют быстрые нейтроны. В ролике РД-0410 описан как гетерогенный реактор на тепловых нейтронах; гидрид циркония — его замедлитель.</p>
+          </div>
+          <div class="physics-step">
+            <h3><span>2:50</span> Металлографическое исследование</h3>
+            <p>В ролике — лабораторная хроника: изучали структуру, фазы и дефекты материалов. Металлография не измеряет состав сама по себе, но показывает, что материаловедение было отдельной частью работы.</p>
+          </div>
+        </section>
+        <section class="physics-col">
+          <div class="physics-step">
+            <h3><span>0:42</span> Отражатель — бериллий и барабаны</h3>
+            <p>Бериллий возвращает часть вышедших нейтронов в активную зону. Барабаны управления меняют нейтронный поток и реактивность; в макете это условные бериллиевые барабаны вокруг зоны.</p>
+          </div>
+          <div class="physics-step">
+            <h3><span>4:33</span> ТВЭЛ — карбонитридные ураносодержащие</h3>
+            <p>По сообщению зрителя, в дикторском тексте названы карбонитридные ураносодержащие тепловыделяющие элементы. В открытых сводках встречается и формулировка про карбиды урана и вольфрама — состав по видео не подтверждён.</p>
+          </div>
+        </section>
+      </div>
+      <p class="physics-source">Кадры 4:30–5:15: прессование в многогнездной прессформе · спекание в трубчатой печи с водородом · светящийся стержень в испытательной ячейке · микроскоп · сборка активной зоны · опускание реактора с соплом в вакуумную камеру.</p>
+      <div class="physics-box warn" style="margin-top:18px">
+        <p><b>Что это значит для модели.</b> 0-D тепловой расчёт использует эффективные cp и тепловой баланс, а не отдельные материалы. ZrH₂, Be и карбонитридные ТВЭЛ — исторические названия из ролика; они не входят числами в кинетику и не являются измерением состава. <a href="https://youtu.be/35jLkIaA5WQ" target="_blank" rel="noopener">Ролик</a> · <a href="../../examples/video-to-3d/MATERIALS.md">MATERIALS.md</a>.</p>
+      </div>
+    </article>
+  </section>
+
+  <script>
+    window.addEventListener('error', (event) => {
+      const status = document.getElementById('status');
+      if (status) {
+        status.textContent = 'Ошибка сцены: ' + (event.message || 'загрузка не удалась');
+        status.classList.add('error');
+      }
+    });
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+    const app = document.getElementById('app');
+    const status = document.getElementById('status');
+    const buttons = {
+      spin: document.getElementById('spin'),
+      xray: document.getElementById('xray'),
+      flow: document.getElementById('flow'),
+      power: document.getElementById('power'),
+      labels: document.getElementById('labels'),
+      physics: document.getElementById('physics-toggle'),
+      materials: document.getElementById('materials-toggle'),
+      reset: document.getElementById('reset'),
+    };
+    const phaseEl = document.getElementById('phase');
+    const physicsOverlay = document.getElementById('physics-overlay');
+    const physicsClose = document.getElementById('physics-close');
+    const materialsOverlay = document.getElementById('materials-overlay');
+    const materialsClose = document.getElementById('materials-close');
+    const meters = {
+      power: document.getElementById('meter-power'),
+      flow: document.getElementById('meter-flow'),
+      temp: document.getElementById('meter-temp'),
+      thrust: document.getElementById('meter-thrust'),
+    };
+    const values = {
+      power: document.getElementById('val-power'),
+      flow: document.getElementById('val-flow'),
+      temp: document.getElementById('val-temp'),
+      thrust: document.getElementById('val-thrust'),
+    };
+    const ispEl = document.getElementById('val-isp');
+    const simTimeEl = document.getElementById('val-time');
+    const scaleEl = document.getElementById('val-scale');
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Опорная точка РД-0410 из открытых сводок: 196 МВт, 3000 К,
+    // 35,28 кН, 910 с. Расход и cp_eff следуют из этих чисел, а не
+    // назначены отдельно.
+    const PHYS = {
+      G0: 9.80665,
+      P_NOM: 196e6,
+      THRUST_NOM: 35280,
+      ISP_NOM: 910,
+      T_NOM: 3000,
+      T_IN: 300,
+    };
+    PHYS.MDOT_NOM = PHYS.THRUST_NOM / (PHYS.ISP_NOM * PHYS.G0);
+    PHYS.CP_EFF = PHYS.P_NOM / (PHYS.MDOT_NOM * (PHYS.T_NOM - PHYS.T_IN));
+    PHYS.ETA_NOZ = (PHYS.ISP_NOM * PHYS.G0) ** 2 / (2 * PHYS.CP_EFF * (PHYS.T_NOM - PHYS.T_IN));
+
+    // 0-D допущения. Это не измеренные параметры изделия: β_eff, Λ, λ,
+    // теплоёмкость АЗ, времена насоса и контура — явно перечисленные оценки.
+    const MODEL = {
+      beta: 0.0065,
+      delayedLambda: 0.08,
+      promptLife: 1e-4,
+      rhoStart: 0.005,
+      rhoScram: -0.05,
+      pInit: 1e4,
+      heatCapacity: 1e6,
+      pumpTau: 4.0,
+      flowTau: 3.0,
+      coolStopK: 320,
+      timeScale: 10,
+    };
+    MODEL.alpha = MODEL.rhoStart / (PHYS.T_NOM - PHYS.T_IN);
+    scaleEl.textContent = String(MODEL.timeScale);
+
+    const scene = new THREE.Scene();
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.86;
+    app.appendChild(renderer.domElement);
+
+    const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.05, 100);
+    const home = new THREE.Vector3(3.70, 0.85, 4.98);
+    const homeTarget = new THREE.Vector3(0, -0.16, 0);
+    camera.position.copy(home);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.copy(homeTarget);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.075;
+    controls.autoRotate = !prefersReducedMotion;
+    controls.autoRotateSpeed = 0.35;
+    controls.minDistance = 2.15;
+    controls.maxDistance = 10.5;
+    controls.update();
+
+    scene.add(new THREE.HemisphereLight(0xa2d4e5, 0x071017, 0.28));
+    const keyLight = new THREE.DirectionalLight(0xe2f0ff, 1.08);
+    keyLight.position.set(-4, 3.2, 3.2);
+    scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0x4fb4c7, 0.62);
+    rimLight.position.set(4, 1.2, -3.5);
+    scene.add(rimLight);
+    const hotLight = new THREE.PointLight(0xff7a36, 0.95, 3.2, 2);
+    hotLight.position.set(0, -1.14, 0.1);
+    scene.add(hotLight);
+    const coreLight = new THREE.PointLight(0x2ac6dd, 0.45, 1.6, 2);
+    coreLight.position.set(0, 0.25, 0.15);
+    scene.add(coreLight);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.45;
+    pmrem.dispose();
+
+    // Мелкие «звёзды» и техническая полярная сетка: это декорация сцены,
+    // а не измерение облака точек или траектории.
+    const starGeometry = new THREE.BufferGeometry();
+    const starPositions = new Float32Array(650 * 3);
+    for (let i = 0; i < starPositions.length; i += 3) {
+      const radius = 22 + Math.random() * 31;
+      const theta = Math.random() * Math.PI * 2;
+      const phi = Math.acos(1 - Math.random() * 2);
+      starPositions[i] = radius * Math.sin(phi) * Math.cos(theta);
+      starPositions[i + 1] = radius * Math.cos(phi);
+      starPositions[i + 2] = radius * Math.sin(phi) * Math.sin(theta);
+    }
+    starGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+    const stars = new THREE.Points(starGeometry, new THREE.PointsMaterial({
+      color: 0x6eaec0, size: 0.05, sizeAttenuation: true, transparent: true,
+      opacity: 0.58, depthWrite: false, blending: THREE.AdditiveBlending,
+    }));
+    scene.add(stars);
+
+    const grid = new THREE.PolarGridHelper(1.58, 12, 4, 112, 0x267a90, 0x123b49);
+    grid.position.y = -1.317;
+    if (Array.isArray(grid.material)) {
+      grid.material.forEach((m) => { m.transparent = true; m.opacity = 0.36; m.depthWrite = false; });
+    } else {
+      grid.material.transparent = true;
+      grid.material.opacity = 0.36;
+      grid.material.depthWrite = false;
+    }
+    scene.add(grid);
+
+    // Условная светящаяся отметка, скользящая вдоль активной зоны. Это
+    // графика интерфейса: она не задаёт температуру, поток или скан.
+    const scan = new THREE.Mesh(
+      new THREE.TorusGeometry(0.405, 0.0024, 6, 128),
+      new THREE.MeshBasicMaterial({ color: 0x69e8ff, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false }),
+    );
+    scan.rotation.x = Math.PI / 2;
+    scan.position.y = 0.3;
+    scene.add(scan);
+
+    const composer = new EffectComposer(renderer);
+    composer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    composer.setSize(window.innerWidth, window.innerHeight);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.28, 0.42, 0.84);
+    composer.addPass(bloom);
+    composer.addPass(new OutputPass());
+
+    const mat = new Map();
+    let flowOn = true;
+    let engineOn = false;
+    let pumpLevel = 0;
+    let flowLevel = 0;
+    let reactorPower = MODEL.pInit;
+    let precursorPower = MODEL.beta * reactorPower / (MODEL.promptLife * MODEL.delayedLambda);
+    let reactorTemperature = PHYS.T_IN;
+    let modelTime = 0;
+    let coreTemp = 0; // нормированная для материалов (T−T_вх)/(T_ном−T_вх)
+    let jetPower = 0; // тяга / тяга_ном — только для формы факела
+    let labelsOn = true;
+    let xrayOn = false;
+    let physicsOpen = false;
+    let materialsOpen = false;
+    let flowParticles = null;
+    let flowPositions = null;
+    let flowColors = null;
+    let heatCoreShell = null;
+    let plume = null;
+    let previousTime = 0;
+    const flowSeeds = [];
+    const heatUniforms = [];
+
+    const labelAnchors = [
+      { id: 'callout-nozzle', position: new THREE.Vector3(0.37, -1.04, 0.14) },
+      { id: 'callout-core', position: new THREE.Vector3(0.10, 0.24, 0.17) },
+      { id: 'callout-drums', position: new THREE.Vector3(-0.29, 0.66, 0.11) },
+      { id: 'callout-pump', position: new THREE.Vector3(-0.585, 0.35, 0.265) },
+      { id: 'callout-plume', position: new THREE.Vector3(0.5, -1.56, 0.1), thermalOnly: true },
+    ].map((item) => ({ ...item, el: document.getElementById(item.id) }));
+
+    const COLD_RGB = [0.24, 0.82, 1.0];
+    const AMBER_RGB = [1.0, 0.79, 0.4];
+    const ORANGE_RGB = [1.0, 0.34, 0.09];
+    const HOT_RGB = [1.0, 0.3, 0.06];
+    const BRIGHT_RGB = [1.0, 0.88, 0.66];
+
+    function mixRgb(a, b, t) {
+      return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+    }
+
+    // Качественная шкала: сверху холодный H2, внизу активной зоны горячий.
+    // Это не расчёт температуры и не калиброванная палитра.
+    function heatColour(y) {
+      const core = Math.min(1, Math.max(0, (0.68 - y) / 0.74));
+      let c;
+      if (core < 0.42) c = mixRgb(COLD_RGB, AMBER_RGB, core / 0.42);
+      else if (core < 0.8) c = mixRgb(AMBER_RGB, ORANGE_RGB, (core - 0.42) / 0.38);
+      else c = mixRgb(ORANGE_RGB, HOT_RGB, (core - 0.8) / 0.2);
+      if (y < -0.82) c = mixRgb(c, BRIGHT_RGB, Math.min(1, (-0.82 - y) / 0.55) * 0.55);
+      return c;
+    }
+
+    function jetRadiusAt(y) {
+      if (y > -0.06) return 0.17;
+      if (y > -0.31) return 0.17 + 0.06 * ((-0.06 - y) / 0.25);
+      if (y > -0.72) return 0.23;
+      if (y > -0.82) return 0.23 + (0.115 - 0.23) * ((-0.72 - y) / 0.1);
+      if (y > -1.3) return 0.115 + (0.47 - 0.115) * Math.pow((-0.82 - y) / 0.48, 0.85);
+      return 0.47 + (-1.3 - y) * 0.38;
+    }
+
+    function gradientTexture(stops) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 8;
+      canvas.height = 128;
+      const context = canvas.getContext('2d');
+      const gradient = context.createLinearGradient(0, 0, 0, 128);
+      stops.forEach(([offset, color]) => gradient.addColorStop(offset, color));
+      context.fillStyle = gradient;
+      context.fillRect(0, 0, 8, 128);
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.wrapS = THREE.ClampToEdgeWrapping;
+      texture.wrapT = THREE.ClampToEdgeWrapping;
+      return texture;
+    }
+
+    heatCoreShell = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.19, 0.19, 0.78, 48, 1, true),
+      new THREE.MeshBasicMaterial({
+        map: gradientTexture([
+          [0, 'rgba(74,219,255,0)'],
+          [0.3, 'rgba(102,226,255,.055)'],
+          [0.58, 'rgba(255,193,92,.13)'],
+          [0.82, 'rgba(255,126,45,.22)'],
+          [1, 'rgba(255,72,25,.27)'],
+        ]),
+        transparent: true, opacity: 0, depthWrite: false,
+        side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      }),
+    );
+    heatCoreShell.position.y = 0.31;
+    scene.add(heatCoreShell);
+
+    plume = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.47, 0.77, 0.56, 64, 1, true),
+      new THREE.MeshBasicMaterial({
+        map: gradientTexture([
+          [0, 'rgba(255,247,220,.92)'],
+          [0.13, 'rgba(255,205,128,.68)'],
+          [0.44, 'rgba(255,126,51,.32)'],
+          [0.74, 'rgba(255,84,29,.11)'],
+          [1, 'rgba(255,70,25,0)'],
+        ]),
+        transparent: true, opacity: 0, depthWrite: false,
+        side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      }),
+    );
+    plume.position.y = -1.3 - 0.28;
+    scene.add(plume);
+
+    function setPressed(button, on) {
+      button.setAttribute('aria-pressed', String(on));
+      button.classList.toggle('on', on);
+    }
+
+    function setupMaterials(root) {
+      root.traverse((object) => {
+        if (!object.isMesh) return;
+        const list = Array.isArray(object.material) ? object.material : [object.material];
+        list.forEach((material) => { if (material?.name) mat.set(material.name, material); });
+      });
+      const m = (name) => mat.get('rd0410_' + name);
+      if (m('fuel')) {
+        const fuel = m('fuel');
+        fuel.emissive.setHex(0x07596a);
+        fuel.emissiveIntensity = 0.46;
+        fuel.metalness = 0.34;
+        fuel.roughness = 0.33;
+        // В тепловом режиме светимость ТВЭЛ идёт градиентом по высоте:
+        // холодный верх → горячий низ. Это постановочный шейдер, не расчёт.
+        fuel.onBeforeCompile = (shader) => {
+          const heat = { value: 0 };
+          heatUniforms.push(heat);
+          shader.uniforms.uHeat = heat;
+          shader.vertexShader = shader.vertexShader
+            .replace('#include <common>', '#include <common>\nvarying float vHeatY;')
+            .replace('#include <begin_vertex>', '#include <begin_vertex>\nvHeatY = position.y;');
+          shader.fragmentShader = shader.fragmentShader
+            .replace('#include <common>', '#include <common>\nvarying float vHeatY;\nuniform float uHeat;')
+            .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' +
+              'float heat = clamp((0.68 - vHeatY) / 0.74, 0.0, 1.0);\n' +
+              'vec3 heatColor = mix(vec3(0.04, 0.42, 0.54), vec3(1.0, 0.3, 0.07), smoothstep(0.05, 0.95, heat));\n' +
+              'totalEmissiveRadiance = mix(totalEmissiveRadiance, heatColor * (0.35 + 1.15 * heat), uHeat);');
+        };
+        fuel.customProgramCacheKey = () => 'rd0410_fuel_heat_v1';
+      }
+      if (m('fuel_tip')) {
+        m('fuel_tip').emissive.setHex(0xff5b18);
+        m('fuel_tip').emissiveIntensity = 1.45;
+        m('fuel_tip').metalness = 0.18;
+        m('fuel_tip').roughness = 0.3;
+      }
+      if (m('accent')) {
+        m('accent').emissive.setHex(0x17c6e0);
+        m('accent').emissiveIntensity = 1.25;
+        m('accent').metalness = 0.2;
+        m('accent').roughness = 0.28;
+      }
+      if (m('copper')) {
+        m('copper').emissive.setHex(0x4f1a00);
+        m('copper').emissiveIntensity = 0.18;
+      }
+    }
+
+    function setupFlow() {
+      const count = 300;
+      flowPositions = new Float32Array(count * 3);
+      flowColors = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        flowSeeds.push({
+          angle: Math.random() * Math.PI * 2,
+          frac: 0.08 + Math.random() * 0.88,
+          y: 0.72 - Math.random() * 0.05,
+          speed: 0.24 + Math.random() * 0.2,
+        });
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(flowPositions, 3));
+      geometry.setAttribute('color', new THREE.BufferAttribute(flowColors, 3));
+      const particles = new THREE.Points(geometry, new THREE.PointsMaterial({
+        color: 0xffffff, vertexColors: true, size: 0.019, sizeAttenuation: true, transparent: true,
+        opacity: 0.92, depthWrite: false, blending: THREE.AdditiveBlending,
+      }));
+      particles.renderOrder = 2;
+      scene.add(particles);
+      flowParticles = particles;
+      updateFlow(0, 0);
+    }
+
+    function updateFlow(time, dt) {
+      if (!flowParticles) return;
+      flowParticles.visible = flowOn && flowLevel > 0.015;
+      if (!flowParticles.visible) return;
+      flowParticles.material.opacity = 0.35 + 0.58 * flowLevel;
+      const pace = 0.15 + 0.85 * flowLevel;
+      flowSeeds.forEach((seed, i) => {
+        seed.y -= seed.speed * dt * pace;
+        if (seed.y < -1.86) seed.y = 0.72;
+        const y = seed.y;
+        const radius = y >= -0.05 ? seed.frac * 0.165 : Math.max(0.008, seed.frac * jetRadiusAt(y));
+        const angle = seed.angle + time * 0.15 + y * 0.35;
+        flowPositions[i * 3] = Math.cos(angle) * radius;
+        flowPositions[i * 3 + 1] = y;
+        flowPositions[i * 3 + 2] = Math.sin(angle) * radius;
+        const warm = heatColour(y);
+        flowColors[i * 3] = COLD_RGB[0] + (warm[0] - COLD_RGB[0]) * coreTemp;
+        flowColors[i * 3 + 1] = COLD_RGB[1] + (warm[1] - COLD_RGB[1]) * coreTemp;
+        flowColors[i * 3 + 2] = COLD_RGB[2] + (warm[2] - COLD_RGB[2]) * coreTemp;
+      });
+      flowParticles.geometry.attributes.position.needsUpdate = true;
+      flowParticles.geometry.attributes.color.needsUpdate = true;
+    }
+
+    function setXray(on) {
+      xrayOn = on;
+      const names = ['titanium', 'titanium_dark', 'steel', 'steel_dark', 'beryllium', 'brass', 'bolt', 'copper', 'graphite'];
+      for (const name of names) {
+        const material = mat.get('rd0410_' + name);
+        if (!material) continue;
+        material.transparent = on;
+        material.opacity = on ? (name === 'beryllium' ? 0.16 : 0.12) : 1;
+        material.depthWrite = !on;
+        material.needsUpdate = true;
+      }
+      setPressed(buttons.xray, on);
+    }
+
+    function setFlow(on) {
+      flowOn = on;
+      setPressed(buttons.flow, on);
+      scan.visible = on;
+      flowParticles && (flowParticles.visible = on);
+    }
+
+    function setEngine(on) {
+      const wasOn = engineOn;
+      engineOn = on;
+      setPressed(buttons.power, on);
+      buttons.power.classList.toggle('running', on);
+      buttons.power.textContent = on ? '■ ОСТАНОВ' : '▶ ПУСК';
+      document.body.classList.toggle('engine-running', on);
+      if (on && !wasOn && reactorTemperature < MODEL.coolStopK + 1 && flowLevel < 0.05) {
+        // Новая холодная точка старта: 10 кВт — начальное условие модели.
+        reactorPower = MODEL.pInit;
+        precursorPower = MODEL.beta * reactorPower / (MODEL.promptLife * MODEL.delayedLambda);
+        modelTime = 0;
+        flowSeeds.forEach((seed) => { seed.y = 0.72 - Math.random() * 0.04; });
+      }
+    }
+
+    function smooth01(v) {
+      const t = Math.min(1, Math.max(0, v));
+      return t * t * (3 - 2 * t);
+    }
+
+    // Сопло: v_e = sqrt(2·η·cp_eff·(T_АЗ − T_вх)); η откалиброван по 910 с.
+    function exhaustVelocity(temperatureK) {
+      const delta = Math.max(0, temperatureK - PHYS.T_IN);
+      return Math.sqrt(2 * PHYS.ETA_NOZ * PHYS.CP_EFF * delta);
+    }
+
+    function physicalThrust() {
+      return PHYS.MDOT_NOM * flowLevel * exhaustVelocity(reactorTemperature);
+    }
+
+    // Один подшаг 0-D модели:
+    // 1) инерция насоса и контура; 2) ρ = ρ_барабанов − α(T − T_вх);
+    // 3) неявная точечная кинетика P и C; 4) C_АЗ·dT/dt = P − ṁ·cp_eff·ΔT.
+    function modelStep(dt) {
+      const pumpTarget = engineOn || reactorTemperature > MODEL.coolStopK ? 1 : 0;
+      pumpLevel += (pumpTarget - pumpLevel) * (1 - Math.exp(-dt / MODEL.pumpTau));
+      const flowTarget = engineOn ? smooth01((pumpLevel - 0.12) / 0.55) : pumpLevel;
+      flowLevel += (flowTarget - flowLevel) * (1 - Math.exp(-dt / MODEL.flowTau));
+      const rhoControl = engineOn ? (flowLevel >= 0.85 ? MODEL.rhoStart : 0) : MODEL.rhoScram;
+      const rho = rhoControl - MODEL.alpha * (reactorTemperature - PHYS.T_IN);
+      const a = (rho - MODEL.beta) / MODEL.promptLife;
+      const b = MODEL.delayedLambda;
+      const c = MODEL.beta / MODEL.promptLife;
+      const d = -MODEL.delayedLambda;
+      const det = (1 - dt * a) * (1 - dt * d) - dt * dt * b * c;
+      const nextPower = (reactorPower * (1 - dt * d) + dt * b * precursorPower) / det;
+      const nextPrecursor = ((1 - dt * a) * precursorPower + dt * c * reactorPower) / det;
+      reactorPower = Math.max(1e-12, nextPower);
+      precursorPower = Math.max(0, nextPrecursor);
+      const removed = PHYS.MDOT_NOM * flowLevel * PHYS.CP_EFF * Math.max(0, reactorTemperature - PHYS.T_IN);
+      reactorTemperature += (reactorPower - removed) * dt / MODEL.heatCapacity;
+      reactorTemperature = Math.max(PHYS.T_IN, reactorTemperature);
+    }
+
+    function updateEngine(simDt) {
+      if (simDt <= 0) return;
+      const steps = Math.max(1, Math.ceil(simDt / 0.005));
+      const h = simDt / steps;
+      for (let i = 0; i < steps; i++) modelStep(h);
+      modelTime += simDt;
+      coreTemp = Math.min(1, Math.max(0, (reactorTemperature - PHYS.T_IN) / (PHYS.T_NOM - PHYS.T_IN)));
+      jetPower = Math.min(1, Math.max(0, physicalThrust() / PHYS.THRUST_NOM));
+    }
+
+    function updateReadouts() {
+      let phase;
+      if (engineOn) {
+        if (flowLevel < 0.15) phase = 'РАСКРУТКА НАСОСА';
+        else if (flowLevel < 0.85) phase = 'ХОЛОДНАЯ ПОДАЧА H₂';
+        else if (reactorTemperature < 0.995 * PHYS.T_NOM) phase = 'РАЗОГРЕВ · ВЫХОД НА РЕЖИМ';
+        else phase = 'НОМИНАЛЬНЫЙ РЕЖИМ';
+      } else if (reactorPower > 0.01 * PHYS.P_NOM) phase = 'ОСТАНОВ · СБРОС МОЩНОСТИ';
+      else if (flowLevel > 0.05 || reactorTemperature > 321) phase = 'ОСТЫВАНИЕ · ПРОДУВКА';
+      else phase = 'ОЖИДАНИЕ ПУСКА';
+      if (phaseEl.textContent !== phase) phaseEl.textContent = phase;
+
+      const setMeter = (key, frac, text) => {
+        meters[key].style.width = Math.round(Math.min(1, Math.max(0, frac)) * 100) + '%';
+        values[key].textContent = text;
+      };
+      const thrustN = physicalThrust();
+      setMeter('power', reactorPower / PHYS.P_NOM, (reactorPower / 1e6).toFixed(1) + ' МВт');
+      setMeter('temp', (reactorTemperature - PHYS.T_IN) / (PHYS.T_NOM - PHYS.T_IN), Math.round(reactorTemperature) + ' K');
+      setMeter('flow', flowLevel, (PHYS.MDOT_NOM * flowLevel).toFixed(2) + ' кг/с');
+      setMeter('thrust', thrustN / PHYS.THRUST_NOM, (thrustN / 1000).toFixed(1) + ' кН');
+      ispEl.textContent = (exhaustVelocity(reactorTemperature) / PHYS.G0).toFixed(0);
+      simTimeEl.textContent = modelTime.toFixed(1).replace('.', ',');
+    }
+
+    function setPhysicsOpen(open) {
+      physicsOpen = open;
+      physicsOverlay.classList.toggle('open', open);
+      physicsOverlay.setAttribute('aria-hidden', String(!open));
+      buttons.physics.setAttribute('aria-pressed', String(open));
+      if (open) physicsClose.focus();
+    }
+
+    function setMaterialsOpen(open) {
+      materialsOpen = open;
+      materialsOverlay.classList.toggle('open', open);
+      materialsOverlay.setAttribute('aria-hidden', String(!open));
+      buttons.materials.setAttribute('aria-pressed', String(open));
+      if (open) materialsClose.focus();
+    }
+
+    function setLabels(on) {
+      labelsOn = on;
+      setPressed(buttons.labels, on);
+      document.body.classList.toggle('no-labels', !on);
+    }
+
+    function setSpin(on) {
+      controls.autoRotate = on;
+      setPressed(buttons.spin, on);
+    }
+
+    function resetView() {
+      camera.position.copy(home);
+      controls.target.copy(homeTarget);
+      controls.update();
+    }
+
+    buttons.spin.addEventListener('click', () => setSpin(!controls.autoRotate));
+    buttons.xray.addEventListener('click', () => setXray(!xrayOn));
+    buttons.flow.addEventListener('click', () => setFlow(!flowOn));
+    buttons.power.addEventListener('click', () => setEngine(!engineOn));
+    buttons.labels.addEventListener('click', () => setLabels(!labelsOn));
+    buttons.physics.addEventListener('click', () => {
+      if (!physicsOpen) setMaterialsOpen(false);
+      setPhysicsOpen(!physicsOpen);
+    });
+    buttons.materials.addEventListener('click', () => {
+      if (!materialsOpen) setPhysicsOpen(false);
+      setMaterialsOpen(!materialsOpen);
+    });
+    buttons.reset.addEventListener('click', resetView);
+    physicsClose.addEventListener('click', () => setPhysicsOpen(false));
+    physicsOverlay.addEventListener('click', (event) => {
+      if (event.target === physicsOverlay) setPhysicsOpen(false);
+    });
+    materialsClose.addEventListener('click', () => setMaterialsOpen(false));
+    materialsOverlay.addEventListener('click', (event) => {
+      if (event.target === materialsOverlay) setMaterialsOpen(false);
+    });
+
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        if (physicsOpen) { setPhysicsOpen(false); return; }
+        if (materialsOpen) { setMaterialsOpen(false); return; }
+      }
+      if (physicsOpen || materialsOpen) return;
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
+      if (event.code === 'Space') { event.preventDefault(); setSpin(!controls.autoRotate); }
+      if (event.key.toLowerCase() === 'x') setXray(!xrayOn);
+      if (event.key.toLowerCase() === 'f') setFlow(!flowOn);
+      if (event.key.toLowerCase() === 't') setEngine(!engineOn);
+      if (event.key.toLowerCase() === 'l') setLabels(!labelsOn);
+      if (event.key.toLowerCase() === 'r') resetView();
+    });
+
+    setSpin(controls.autoRotate);
+    setFlow(true);
+    setLabels(true);
+    setupFlow();
+
+    let model = null;
+    new GLTFLoader().load(
+      './rd0410-video-concept.glb',
+      (gltf) => {
+        model = gltf.scene;
+        scene.add(model);
+        setupMaterials(model);
+        let meshes = 0;
+        model.traverse((object) => { if (object.isMesh) meshes++; });
+        status.textContent = 'макет загружен · 146 узлов · 109 400 граней · тяните мышью';
+        status.classList.add('ready');
+        document.documentElement.dataset.ready = '1';
+        window.__engineReady = true;
+        if (!engineOn) setEngine(true);
+        window.__engineParts = meshes;
+      },
+      undefined,
+      (error) => {
+        status.textContent = 'Не удалось загрузить GLB. См. отчёт рядом с моделью.';
+        status.classList.add('error');
+        console.error(error);
+      },
+    );
+
+    const scratch = new THREE.Vector3();
+    function updateCallouts() {
+      if (!labelsOn) return;
+      for (const label of labelAnchors) {
+        scratch.copy(label.position).project(camera);
+        const x = (scratch.x * 0.5 + 0.5) * window.innerWidth;
+        const y = (-scratch.y * 0.5 + 0.5) * window.innerHeight;
+        const visible = (!label.thermalOnly || jetPower > 0.05) && scratch.z < 1
+          && x > 30 && x < window.innerWidth - 30 && y > 20 && y < window.innerHeight - 20;
+        label.el.classList.toggle('on', visible);
+        label.el.style.left = x.toFixed(1) + 'px';
+        label.el.style.top = y.toFixed(1) + 'px';
+      }
+    }
+
+    const clock = new THREE.Clock();
+    const coldFuel = new THREE.Color(0x07596a);
+    const hotFuel = new THREE.Color(0xff5b18);
+    const coldCore = new THREE.Color(0x2ac6dd);
+    const hotCore = new THREE.Color(0xff6a2a);
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const time = clock.getElapsedTime();
+      const dt = Math.min(0.05, previousTime ? time - previousTime : 0.016);
+      previousTime = time;
+      if (window.__engineReady) updateEngine(dt * MODEL.timeScale);
+      for (const uniform of heatUniforms) uniform.value = coreTemp;
+      controls.update();
+      updateFlow(time, dt);
+      const pulse = 0.5 + 0.5 * Math.sin(time * 2.0);
+      if (flowOn) {
+        scan.position.y = 0.30 + 0.40 * Math.sin(time * 0.72);
+        scan.material.opacity = (0.13 + 0.17 * (0.5 + 0.5 * Math.cos(time * 0.72))) * flowLevel;
+      }
+      scan.visible = flowOn && flowLevel > 0.01;
+      if (mat.has('rd0410_accent')) {
+        mat.get('rd0410_accent').emissiveIntensity = 0.35 + 0.75 * flowLevel + 0.25 * pulse * flowLevel;
+      }
+      if (mat.has('rd0410_fuel')) {
+        mat.get('rd0410_fuel').emissive.copy(coldFuel).lerp(hotFuel, coreTemp);
+        mat.get('rd0410_fuel').emissiveIntensity = 0.46 + 0.18 * coreTemp + 0.12 * coreTemp * pulse;
+      }
+      if (mat.has('rd0410_fuel_tip')) {
+        mat.get('rd0410_fuel_tip').emissiveIntensity = 0.15 + 1.55 * coreTemp + 0.5 * pulse * coreTemp;
+      }
+      hotLight.intensity = 0.25 + 0.95 * jetPower + 0.15 * coreTemp;
+      coreLight.color.copy(coldCore).lerp(hotCore, coreTemp);
+      coreLight.intensity = 0.15 + 1.0 * coreTemp + 0.15 * coreTemp * pulse;
+      if (heatCoreShell) heatCoreShell.material.opacity = coreTemp * 0.45;
+      if (plume) {
+        const scale = 0.15 + 0.85 * jetPower;
+        plume.visible = jetPower > 0.01;
+        plume.material.opacity = jetPower * 0.9;
+        plume.scale.set(0.68 + 0.32 * jetPower, scale, 0.68 + 0.32 * jetPower);
+        plume.position.y = -1.3 - 0.28 * scale;
+      }
+      updateReadouts();
+      stars.rotation.y = time * 0.003;
+      updateCallouts();
+      composer.render();
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      composer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      composer.setSize(window.innerWidth, window.innerHeight);
+      bloom.resolution.set(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+  </script>
+</body>
+</html>

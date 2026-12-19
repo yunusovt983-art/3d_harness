@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Солнечная система — Harness 3D</title>
+<meta name="claude:search" content="Интерактивная 3D-модель Солнечной системы: планеты движутся по уравнениям Ньютона от контрольных точек интегратора, дату меняет ползунок на ±180 лет. Показаны эллипсы орбит с обоими фокусами, спутники Юпитера и Сатурна, кольца Сатурна с тенями и Солнце с протуберанцами. Похоже на планетарий или орбитальный симулятор.">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Tokens copied from project-overview.html :root. */
+:root{
+  --bg:#f6f5f8; --surface:#ffffff; --ink:#26242b; --muted:#6b6874; --line:#dedce4;
+  --accent:#64419b; --ok:#176b65; --warn:#b7791f; --info:#245a91;
+  --display:'Fraunces',Georgia,serif; --body:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#17151b; --surface:#201e26; --ink:#ece9f1; --muted:#9a97a6; --line:#34313d;
+  --accent:#b497e6; --ok:#4fc0b6; --warn:#e0a94a; --info:#7fb3ea; color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--body)}
+.wrap{display:flex;flex-direction:column;gap:14px;padding:2px 0 8px}
+h2,h3{font-family:var(--display);font-weight:600;margin:0}
+h3{font-size:19px}
+p{margin:0}
+code{font:13px var(--mono)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.tag{font:500 12px var(--mono);text-transform:uppercase;letter-spacing:.04em}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.info{color:var(--info)}.acc{color:var(--accent)}
+.muted{color:var(--muted)}
+.viewer{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(250px,1fr);gap:14px;align-items:start}
+@media(max-width:780px){.viewer{grid-template-columns:1fr}}
+#stage{position:relative;aspect-ratio:16/11;min-height:360px;background:#07070b;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+#stage canvas{display:block;width:100%;height:100%}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lbl{font:500 12px var(--body);color:#e8e6f0;text-shadow:0 0 3px #000,0 0 6px #000;white-space:nowrap;transform:translate(10px,-14px)}
+.lbl.moon{font-size:11px;color:#b9c6e6}
+.lbl.focus{font:500 11px var(--mono);color:#ffd27a}
+#hud{position:absolute;left:10px;top:8px;font:12px var(--mono);color:#c9c6d6;text-shadow:0 0 3px #000;pointer-events:none}
+#legend{position:absolute;right:10px;bottom:8px;font:11px var(--mono);color:#a9a6b6;text-shadow:0 0 3px #000;text-align:right;pointer-events:none;max-width:60%}
+#err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#ddd;padding:24px;text-align:center}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn,select{font:500 13px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 11px;cursor:pointer}
+.btn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:600}
+.btn:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg .btn{border:0;border-radius:0}
+.seg .btn+.btn{border-left:1px solid var(--line)}
+input[type=range]{flex:1;min-width:200px;accent-color:var(--accent)}
+input[type=date]{font:13px var(--mono);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+#date{font:600 15px var(--mono);min-width:120px;font-variant-numeric:tabular-nums}
+.eq{font:13px/1.7 var(--mono);background:var(--bg);border-radius:6px;padding:8px 10px;overflow-x:auto;white-space:pre}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td{padding:4px 2px;border-bottom:1px solid var(--line);font-size:14px}
+td.r{text-align:right;font-family:var(--mono);font-size:13px}
+#info p{margin:8px 0 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+ul.plain{margin:8px 0 0;padding-left:18px}ul.plain li{margin:5px 0}
+ol.plan{margin:8px 0 0;padding-left:20px}
+ol.plan li{margin:0 0 10px}
+ol.plan b{font-weight:600}
+ol.plan .chk{display:block;color:var(--muted);font-size:14px}
+.quiz{border-left:3px solid var(--warn);padding:4px 0 4px 14px}
+details summary{cursor:pointer;color:var(--accent);font-weight:500}
+#check td.r b{color:var(--ok)}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div class="wrap">
+  <div class="viewer">
+    <div>
+      <div id="stage">
+        <div id="labels"></div>
+        <div id="hud">загрузка контрольных точек…</div>
+        <div id="legend"></div>
+        <div id="err"></div>
+      </div>
+    </div>
+    <div class="card" id="info" aria-live="polite"><h3>Солнечная система</h3><p class="muted">Нажмите на планету или выберите её в списке.</p></div>
+  </div>
+
+  <div class="ctl" role="group" aria-label="Время">
+    <button class="btn" id="play" aria-pressed="false" title="Пуск / пауза">▶ Пуск</button>
+    <select id="speed" aria-label="Скорость времени">
+      <option value="-100">−100 сут/с</option>
+      <option value="-10">−10 сут/с</option>
+      <option value="1">1 сут/с</option>
+      <option value="10" selected>10 сут/с</option>
+      <option value="30">30 сут/с</option>
+      <option value="100">100 сут/с</option>
+      <option value="365.25">1 год/с</option>
+    </select>
+    <span id="date" aria-live="off">2000-01-01</span>
+    <input type="date" id="pick" min="1820-01-01" max="2179-12-31" aria-label="Перейти к дате">
+    <button class="btn" id="today">Сегодня</button>
+  </div>
+  <div class="ctl"><input type="range" id="slider" min="-65745" max="65745" step="1" value="0" aria-label="Дата: дни от J2000, ±180 лет"></div>
+  <div class="ctl" role="group" aria-label="Вид">
+    <span class="seg" role="group" aria-label="Масштаб расстояний">
+      <button class="btn" id="scaleTrue" aria-pressed="false">Честный масштаб</button>
+      <button class="btn" id="scaleSqrt" aria-pressed="true">Сжатый (√r)</button>
+    </span>
+    <button class="btn" id="tOrbits" aria-pressed="true">Эллипсы и фокусы</button>
+    <button class="btn" id="tMoons" aria-pressed="true">Спутники</button>
+    <button class="btn" id="tBelt" aria-pressed="true">Пояс астероидов</button>
+    <button class="btn" id="tLabels" aria-pressed="true">Подписи</button>
+    <select id="focus" aria-label="Камера">
+      <option value="all">Вся система</option>
+      <option value="inner">Внутренние планеты</option>
+      <option value="8">Солнце</option>
+      <option value="0">Меркурий</option><option value="1">Венера</option><option value="2">Земля</option><option value="3">Марс</option>
+      <option value="4">Юпитер</option><option value="5">Сатурн</option><option value="6">Уран</option><option value="7">Нептун</option>
+    </select>
+  </div>
+
+  <div class="grid">
+    <div class="card" id="check"><div class="tag ok">Проверка интегратора</div>
+      <p style="margin-top:8px">Интегратор Йошиды 6-го порядка (как в <code>nbody.rs</code>) идёт от контрольной точки года <i>N</i> к точке <i>N</i>+1 из <code>anchors.bin</code>. Здесь 9 тел: Солнце и 8 барицентров «планета + спутники».</p>
+      <table id="checkTable" style="margin-top:8px"><tr><td>Считаю…</td></tr></table>
+      <div class="ctl" style="margin-top:8px"><button class="btn" id="recheck">Проверить текущий год</button></div>
+    </div>
+    <div class="card"><div class="tag info">Что здесь физика, а что стилизация</div>
+      <ul class="plain">
+        <li><b>Положения планет.</b> Уравнения Ньютона плюс поправка ОТО от Солнца для 9 тел, шаг 0,5 сут, от ближайшей контрольной точки <code>anchors.bin</code>. Это состояния Rust-интегратора с 25 телами, начатого с векторов JPL Horizons на J2000.</li>
+        <li><b>Эллипсы.</b> Мгновенный (оскулирующий) эллипс по текущим <i>r</i> и <i>v</i>, как <code>System::ellipse</code> в Rust.</li>
+        <li><b>Спутники.</b> Уравнение Кеплера от ближайшей контрольной точки, фаза идёт со средним периодом JPL из <code>satellites.rs</code>. Возмущения не учтены. Расстояния до планеты сжаты по √.</li>
+        <li><b>Кольца Сатурна.</b> Границы колец A, B, C, деления Кассини и щели Энке реальные. Прозрачность по закону Бугера 1 − e<sup>−τ/μ</sup>. Яркость считается как однократное рассеяние в плоском слое. Тонкая рябь колец и альбедо подобраны на глаз.</li>
+        <li><b>Солнце.</b> Потемнение к краю I(μ) = 1 − 0,6(1 − μ) физическое. Свечение из 36 дисков, волнистый край хромосферы, протуберанцы и вспышки у оснований перенесены из <code>material.rs</code> один к одному. Это <b>стилизация</b>, она не следует уравнениям МГД.</li>
+        <li><b>Размеры</b> тел увеличены, иначе их не видно. <b>Вращение</b> планет идёт с реальным сидерическим периодом, начальная долгота условная.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card"><div class="tag warn">Как улучшить Солнечную систему</div>
+    <ol class="plan">
+      <li><b>Дрейф энергии на экране Studio.</b> Показывать |ΔE/E| и момент импульса рядом с датой. Эта страница уже так делает для 9 тел.<span class="chk">Проверка: на ±180 лет |ΔE/E| остаётся ограниченным и не растёт линейно. Для симплектической схемы это признак, что ошибка не накапливается.</span></li>
+      <li><b>Сравнение с JPL Horizons.</b> Таблица отклонений по датам в километрах, с проверкой в CI.<span class="chk">Проверка: тест <code>horizons_at_180_years</code> и вывод отклонений при выбранной дате. Порог задать отдельно для планет и спутников.</span></li>
+      <li><b>Поправка ОТО для Меркурия — сделано.</b> В <code>nbody.rs::schwarzschild</code> добавлено ускорение Шварцшильда a = GM☉/(c²r³)[(4GM☉/r − v²)r + 4(r·v)v]. Оно действует на центр масс каждой планетной системы, а Солнце получает противодействие. Член зависит от скорости, поэтому в «ударе» схемы Йошиды скорость берётся в середине удара: так шаг остаётся симметричным по времени. Тот же член стоит в интеграторе этой страницы.<span class="chk">Проверка: тест <code>relativity_advances_mercury_perihelion</code> даёт 42,981″ за столетие при ожидаемых 42,98″. Через ±180 лет Земля отходит от JPL Horizons на 10–28 км вместо 11 000 км без ОТО, Марс на 800 км вместо 1 800. Дрейф энергии за 180 лет 8,6·10⁻¹². Отрицательные результаты: потенциал Нобили — Роксбурга (только от r) даёт тот же перигелий, но сдвигает средние движения, Земля уходит на 31 000 км; скорость в начале удара вместо середины снижает порядок схемы, дрейф энергии 6,5·10⁻⁹.</span></li>
+      <li><b>Отрисовка на GPU вместо <code>paint_path</code> в GPUI.</b> Шейдеры колец, Солнца и планет как на этой странице, через <code>gpu_surface</code>.<span class="chk">Проверка: кадр за ≤ 4 мс при 25 телах и 2000 частиц колец. Картинка совпадает со снимком CPU-пути по маске пикселей.</span></li>
+      <li><b>Кольца из частиц.</b> Частицы на кеплеровских орбитах, Ω(r) = √(GM/r³), плюс щели от резонансов со спутниками: деление Кассини в резонансе 2:1 с Мимасом.<span class="chk">Проверка: граница кольца B стоит на радиусе резонанса 2:1 (~117 500 км), отклонение не больше 1%.</span></li>
+      <li><b>Возмущения спутников.</b> Брать спутники из той же N-тельной таблицы (шаг 1/128 сут), а не из Кеплера со средним периодом.<span class="chk">Проверка: фазы Ио, Европы и Ганимеда соблюдают резонанс Лапласа λ₁ − 3λ₂ + 2λ₃ ≈ 180°.</span></li>
+      <li><b>Камера с началом у наблюдателя.</b> Координаты в f64 на CPU, на GPU только разность с камерой.<span class="chk">Проверка: вблизи Нептуна нет дрожания вершин при приближении к спутнику.</span></li>
+    </ol>
+  </div>
+
+  <details class="quiz"><summary>Проверь себя</summary>
+    <p style="margin-top:8px"><b>Почему во втором фокусе орбиты ничего нет, а Солнце стоит в первом?</b> Эллипс задаётся двумя фокусами чисто геометрически: r₁ + r₂ = 2a. Притяжение одного центра (закон 1/r²) даёт кривую, у которой этот центр совпадает с одним фокусом. Второй фокус лежит на расстоянии 2ae от Солнца по большой оси. Это просто точка построения, в ней нет массы.</p>
+    <p style="margin-top:8px"><b>Граница:</b> из-за возмущений других планет эллипс медленно поворачивается, поэтому F₂ тоже смещается. На экране это видно, если прокрутить столетие.</p>
+  </details>
+  <p class="muted" style="font-size:13px">Текстуры: Solar System Scope, CC BY 4.0. Луна: three.js moon_1024. Данные: <code>crates/harness_ide/assets/solar/anchors.bin</code>, массы GM из JPL (DE440, спутники JPL SSD).</p>
+</div>
+<script type="module" src="solar.js?v=10"></script>
+</body>
+</html>

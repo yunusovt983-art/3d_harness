@@ -1,0 +1,31 @@
+{
+  "id": "mercury",
+  "name": "Меркурий",
+  "gm_km3_s2": 22031.868551,
+  "gm_sun_km3_s2": 132712440041.27942,
+  "c_km_s": 299792.458,
+  "au_km": 149597870.7,
+  "radius_km": 2439.4,
+  "a_au": 0.38709893,
+  "e": 0.20563069,
+  "inclination_deg": 7.00487,
+  "perihelion_longitude_deg": 77.45645,
+  "orbit_days": 87.9691,
+  "rotation_days": 58.6462,
+  "obliquity_deg": 0.034,
+  "solar_luminosity_w": 3.828e26,
+  "bond_albedo": 0.088,
+  "emissivity": 0.95,
+  "regolith": { "density_kg_m3": 1500, "heat_capacity_j_kg_k": 600, "thermal_inertia": 50, "geothermal_w_m2": 0.02 },
+  "observed": {
+    "perihelion_total_arcsec_century": 574.1,
+    "perihelion_planets_arcsec_century": 531.6,
+    "nbody_test": "crates/harness_ide/src/solar/nbody.rs: relativity_advances_mercury_perihelion, 42.98″ ± 0.1"
+  },
+  "sources": [
+    "GM планет и Солнца — crates/harness_ide/src/solar/nbody.rs, kepler.rs (JPL)",
+    "Элементы орбиты J2000 — Standish & Williams, JPL «Keplerian elements for approximate positions»",
+    "Альбедо Бонда 0,088 — Mallama 2017; тепловая инерция реголита ~50 — по аналогии с Луной (Vasavada 1999)",
+    "Текстура — Solar System Scope, CC BY 4.0 (на основе снимков MESSENGER, NASA/JHUAPL)"
+  ]
+}

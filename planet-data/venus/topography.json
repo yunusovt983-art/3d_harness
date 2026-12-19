@@ -1,0 +1,19 @@
+{
+ "source": "Magellan GTDR v2 (Ford, Pettengill, Liu, Quigley 1997), USGS Astrogeology «Venus Magellan Global Topography 4641m», public domain",
+ "url": "https://astrogeology.usgs.gov/search/map/venus_magellan_global_topography_4641m",
+ "projection": "simple cylindrical, lon −180…180 east (left→right), lat +90…−90 (top→bottom)",
+ "width": 1024,
+ "height": 512,
+ "block": "8×8 mean of 4641 m pixels",
+ "encoding": "h_m = R*256 + G − 4000, height above the 6051.0 km reference sphere",
+ "reference_radius_km": 6051.0,
+ "gap_pixels_filled": 40001,
+ "min_m": -1957,
+ "max_m": 11002,
+ "checks_m": {
+  "Maxwell Montes 65N 3E": 11002,
+  "Maat Mons 0.5N 194.6E": 8989,
+  "Lakshmi Planum 69N 339E": 4536,
+  "Theia Mons 23N 281E": 4482
+ }
+}

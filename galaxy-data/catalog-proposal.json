@@ -1,0 +1,359 @@
+{
+ "note": "Предложение для crates/math_physics/assets/equations/catalog.json. Файлы .tex скопировать в assets/equations/blackhole/ и assets/metrics/. Не применено: в crates/ идёт рефакторинг пользователя.",
+ "books": {
+  "seago_gr": {
+   "file": "LaTeX/university-physics-notes/year-4/General-Relativity/gr.tex",
+   "sha256": "0670575a159590c87f805b4f4159b688dc3e972d38e53c3138ce074b94e72842"
+  }
+ },
+ "equations": [
+  {
+   "id": "schwarzschild_radius",
+   "tex": "blackhole/schwarzschild_radius.tex",
+   "si": {
+    "r_s": "m",
+    "G": "m^3/(kg s^2)",
+    "M": "kg",
+    "c": "m/s"
+   },
+   "assumptions": [
+    "Невращающаяся незаряженная дыра"
+   ],
+   "sources": [
+    {
+     "book": "seago_gr",
+     "location": "gr.tex, строка 1228"
+    }
+   ],
+   "derived": false,
+   "explanation": "Размер горизонта проверяется косвенно: тень EHT, орбита S2. Для Sgr A* r_s ≈ 1,27·10⁷ км.",
+   "kind": "scalar",
+   "signature": [
+    {
+     "output": "r_s",
+     "parameters": [
+      "G",
+      "M",
+      "c"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kerr_horizon",
+   "tex": "blackhole/kerr_horizon.tex",
+   "si": {
+    "r_p": "m",
+    "k": "m",
+    "a": "m"
+   },
+   "assumptions": [
+    "Стационарная дыра"
+   ],
+   "sources": [
+    {
+     "url": "https://arxiv.org/abs/gr-qc/9712019",
+     "title": "S. Carroll, Lecture Notes on General Relativity, gr-qc/9712019"
+    }
+   ],
+   "derived": false,
+   "explanation": "k = GM/c², a = J/(Mc) в метрах.",
+   "kind": "scalar",
+   "signature": [
+    {
+     "output": "r_p",
+     "parameters": [
+      "k",
+      "a"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "charge_radius",
+   "tex": "blackhole/charge_radius.tex",
+   "si": {
+    "r_Q": "m",
+    "G": "m^3/(kg s^2)",
+    "Q": "A s",
+    "epsilon_0": "A^2 s^4/(kg m^3)",
+    "c": "m/s"
+   },
+   "assumptions": [
+    "Стационарная дыра"
+   ],
+   "sources": [
+    {
+     "book": "seago_gr",
+     "location": "gr.tex, строка 4720"
+    }
+   ],
+   "derived": false,
+   "explanation": "В gr.tex Сиго (строка ~4706) в формуле α для Шварцшильда опечатка «1 0 \\frac{2GM}{c^2}» вместо «1 − r_s/r»; r_Q записан верно.",
+   "kind": "scalar",
+   "signature": [
+    {
+     "output": "r_Q",
+     "parameters": [
+      "G",
+      "Q",
+      "epsilon_0",
+      "c"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "photon_sphere",
+   "tex": "blackhole/photon_sphere.tex",
+   "si": {
+    "r_ph": "m",
+    "G": "m^3/(kg s^2)",
+    "M": "kg",
+    "c": "m/s"
+   },
+   "assumptions": [
+    "Невращающаяся незаряженная дыра"
+   ],
+   "sources": [
+    {
+     "book": "seago_gr",
+     "location": "gr.tex, строка 1438"
+    }
+   ],
+   "derived": false,
+   "explanation": "Кольцо фотонов EHT связано с ней, но само кольцо — изображение, а не сфера.",
+   "kind": "scalar",
+   "signature": [
+    {
+     "output": "r_ph",
+     "parameters": [
+      "G",
+      "M",
+      "c"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shadow_angle",
+   "tex": "blackhole/shadow_angle.tex",
+   "si": {
+    "theta_s": "1",
+    "G": "m^3/(kg s^2)",
+    "M": "kg",
+    "c": "m/s",
+    "D": "m"
+   },
+   "assumptions": [
+    "Невращающаяся незаряженная дыра"
+   ],
+   "sources": [
+    {
+     "url": "https://doi.org/10.3847/2041-8213/ac6674",
+     "title": "EHT Collaboration, ApJL 930, L12 (2022)"
+    }
+   ],
+   "derived": false,
+   "explanation": "EHT: M87* 42 ± 3 мкс дуги (2019), Sgr A* 51,8 ± 2,3 мкс дуги (2022). Формула — для Шварцшильда; спин меняет диаметр ≲ 7%.",
+   "kind": "scalar",
+   "signature": [
+    {
+     "output": "theta_s",
+     "parameters": [
+      "G",
+      "M",
+      "c",
+      "D"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "isco",
+   "tex": "blackhole/isco.tex",
+   "si": {
+    "r_isco": "m",
+    "G": "m^3/(kg s^2)",
+    "M": "kg",
+    "c": "m/s"
+   },
+   "assumptions": [
+    "Невращающаяся незаряженная дыра"
+   ],
+   "sources": [
+    {
+     "book": "seago_gr",
+     "location": "gr.tex, строка 1381"
+    }
+   ],
+   "derived": false,
+   "explanation": "Косвенно: края рентгеновских спектров, вспышки Sgr A* у GRAVITY. Прямого измерения нет.",
+   "kind": "scalar",
+   "signature": [
+    {
+     "output": "r_isco",
+     "parameters": [
+      "G",
+      "M",
+      "c"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "periapsis_precession",
+   "tex": "blackhole/periapsis_precession.tex",
+   "si": {
+    "delta": "1",
+    "G": "m^3/(kg s^2)",
+    "M": "kg",
+    "c": "m/s",
+    "a": "m",
+    "e": "1"
+   },
+   "assumptions": [
+    "Невращающаяся незаряженная дыра"
+   ],
+   "sources": [
+    {
+     "url": "https://arxiv.org/abs/2004.07187",
+     "title": "GRAVITY Collaboration, A&A 636, L5 (2020)"
+    }
+   ],
+   "derived": false,
+   "explanation": "Меркурий: 43″/век. S2: 12,1′ за оборот, f_SP = 1,10 ± 0,19 (GRAVITY 2020).",
+   "kind": "scalar",
+   "signature": [
+    {
+     "output": "delta",
+     "parameters": [
+      "G",
+      "M",
+      "c",
+      "a",
+      "e"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hawking_temperature",
+   "tex": "blackhole/hawking_temperature.tex",
+   "si": {
+    "T_H": "K",
+    "h": "J s",
+    "c": "m/s",
+    "G": "m^3/(kg s^2)",
+    "M": "kg",
+    "k_B": "J/K"
+   },
+   "assumptions": [
+    "Невращающаяся незаряженная дыра"
+   ],
+   "sources": [
+    {
+     "url": "https://doi.org/10.1007/BF02345020",
+     "title": "S. W. Hawking, Commun. Math. Phys. 43, 199 (1975)"
+    }
+   ],
+   "derived": false,
+   "explanation": "В .tex записано через h = 2πħ, потому что парсер не знает \\hbar. Для Sgr A* 1,4·10⁻¹⁴ K — не наблюдаемо.",
+   "kind": "scalar",
+   "signature": [
+    {
+     "output": "T_H",
+     "parameters": [
+      "h",
+      "c",
+      "G",
+      "M",
+      "k_B"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bekenstein_hawking_entropy",
+   "tex": "blackhole/bekenstein_hawking_entropy.tex",
+   "si": {
+    "S_BH": "J/K",
+    "k_B": "J/K",
+    "c": "m/s",
+    "A": "m^2",
+    "G": "m^3/(kg s^2)",
+    "h": "J s"
+   },
+   "assumptions": [
+    "Невращающаяся незаряженная дыра"
+   ],
+   "sources": [
+    {
+     "url": "https://doi.org/10.1103/PhysRevD.7.2333",
+     "title": "J. D. Bekenstein, Phys. Rev. D 7, 2333 (1973)"
+    }
+   ],
+   "derived": false,
+   "explanation": "Сама энтропия не измерена. Теорема Хокинга о росте площади (dA ≥ 0) проверена на GW150914 и GW250114.",
+   "kind": "scalar",
+   "signature": [
+    {
+     "output": "S_BH",
+     "parameters": [
+      "k_B",
+      "c",
+      "A",
+      "G",
+      "h"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "planck_length",
+   "tex": "blackhole/planck_length.tex",
+   "si": {
+    "l_P": "m",
+    "G": "m^3/(kg s^2)",
+    "h": "J s",
+    "c": "m/s"
+   },
+   "assumptions": [
+    "Невращающаяся незаряженная дыра"
+   ],
+   "sources": [
+    {
+     "url": "https://arxiv.org/abs/1409.1231",
+     "title": "D. Harlow, Jerusalem Lectures on Black Holes and Quantum Information, arXiv:1409.1231"
+    }
+   ],
+   "derived": false,
+   "explanation": "Масштаб, где ожидаются эффекты квантовой гравитации.",
+   "kind": "scalar",
+   "signature": [
+    {
+     "output": "l_P",
+     "parameters": [
+      "G",
+      "h",
+      "c"
+     ]
+    }
+   ]
+  }
+ ],
+ "metrics": [
+  {
+   "id": "kerr",
+   "tex": "../metrics/kerr.tex",
+   "module": "metric_kerr",
+   "description": "Метрика Керра (Бойер–Линдквист). Точное решение уравнений Эйнштейна. Наблюдения (EHT, звон LIGO/Virgo) с ним согласуются, но метрика Керра для конкретной дыры пока не измерена."
+  },
+  {
+   "id": "reissner_nordstrom",
+   "tex": "../metrics/reissner_nordstrom.tex",
+   "module": "metric_reissner_nordstrom",
+   "description": "Метрика Рейсснера–Нордстрёма. Заряженная дыра. Астрофизические дыры почти нейтральны, поэтому наблюдениями не проверена."
+  }
+ ]
+}

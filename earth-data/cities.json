@@ -1,0 +1,7 @@
+[
+{"id": "newyork", "name": "Нью-Йорк", "lat": 40.7128, "lon": -74.006, "img": "overview-img/city3d-ny.jpg", "desc": "Манхэттен, статуя Свободы, Бруклинский мост: от космоса до улиц.", "side": "right", "page": true},
+{"id": "rio", "name": "Рио-де-Жанейро", "lat": -22.9068, "lon": -43.1729, "img": "overview-img/city3d-rio.jpg", "desc": "Залив Гуанабара, рельеф и снимки Sentinel-2 10 м.", "side": "right", "page": true},
+{"id": "saopaulo", "name": "Сан-Паулу", "lat": -23.5505, "lon": -46.6333, "img": "overview-img/city3d-saopaulo.jpg", "desc": "Плотная застройка мегаполиса, материалы фасадов, ночной город.", "side": "left", "page": true},
+{"id": "floripa", "name": "Флорианополис", "lat": -27.5954, "lon": -48.548, "img": "city-data/floripa/earth.jpg", "desc": "Остров Санта-Катарина: рельеф, вода, снимок Sentinel-2.", "side": "right", "page": true},
+{"id": "ba", "name": "Буэнос-Айрес", "lat": -34.6037, "lon": -58.3816, "img": "overview-img/city3d-buenosaires.jpg", "desc": "Ла-Плата, порт и сетка кварталов.", "side": "right", "page": true}
+]

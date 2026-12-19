@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Солнце — Harness 3D</title>
+<meta name="claude:search" content="Интерактивное 3D-Солнце: потемнение к краю, грануляция, хромосфера, протуберанцы, вспышки, дифференциальное вращение (экватор 24,5 сут, полюса 34 сут) и корона по формуле Баумбаха. Уравнения строения звезды в KaTeX: гидростатика, непрерывность массы, светимость, Стефан–Больцман, Лейн–Эмден, ветер и спираль Паркера, альвеновская скорость — с отметкой, какие компилируются в Rust. Графики считаются в браузере. Блок «Как улучшить Солнце» с проверками.">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css">
+<style>
+/* Tokens copied from project-overview.html :root. */
+:root{
+  --bg:#f6f5f8; --surface:#ffffff; --ink:#26242b; --muted:#6b6874; --line:#dedce4;
+  --accent:#64419b; --ok:#176b65; --warn:#b7791f; --info:#245a91; --bad:#b3343a;
+  --display:'Fraunces',Georgia,serif; --body:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#17151b; --surface:#201e26; --ink:#ece9f1; --muted:#9a97a6; --line:#34313d;
+  --accent:#b497e6; --ok:#4fc0b6; --warn:#e0a94a; --info:#7fb3ea; --bad:#ef7f84; color-scheme:dark}}
+:root[data-theme=light]{--bg:#f6f5f8; --surface:#ffffff; --ink:#26242b; --muted:#6b6874; --line:#dedce4;--accent:#64419b; --ok:#176b65; --warn:#b7791f; --info:#245a91; --bad:#b3343a;color-scheme:light}
+:root[data-theme=dark]{--bg:#17151b; --surface:#201e26; --ink:#ece9f1; --muted:#9a97a6; --line:#34313d;--accent:#b497e6; --ok:#4fc0b6; --warn:#e0a94a; --info:#7fb3ea; --bad:#ef7f84; color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--body);overflow-x:clip}
+.wrap{display:flex;flex-direction:column;gap:14px;max-width:1240px;margin:0 auto;padding:14px 16px 28px}
+h1,h2,h3{font-family:var(--display);font-weight:600;margin:0}
+h1{font-size:28px}h2{font-size:22px;margin-top:10px}h3{font-size:17px}
+p{margin:0}
+a{color:var(--info)}
+code{font:13px var(--mono);overflow-wrap:anywhere}
+.home{display:inline-block;align-self:flex-start;font:500 13px/1.3 var(--body);color:var(--ink);text-decoration:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:4px 10px}
+.sub{color:var(--muted);max-width:72ch}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.muted{color:var(--muted)}
+.viewer{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr);gap:14px;align-items:start}
+@media(max-width:820px){.viewer{grid-template-columns:1fr}}
+#stage{position:relative;aspect-ratio:16/11;min-height:360px;background:#020205;border-radius:10px;overflow:hidden;border:1px solid var(--line);touch-action:none;cursor:grab}
+#stage canvas{display:block;width:100%;height:100%}
+#hud{position:absolute;left:10px;top:8px;font:12px/1.45 var(--mono);color:#e4dfd2;text-shadow:0 0 3px #000;pointer-events:none}
+#hud b{font-size:14px;color:#fff}
+#legend{position:absolute;right:10px;bottom:8px;font:11px/1.4 var(--mono);color:#b9b4a6;text-shadow:0 0 3px #000;pointer-events:none;text-align:right}
+#err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#ddd;padding:24px;text-align:center}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{font:500 13px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 11px;cursor:pointer;min-height:34px}
+.btn.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+label.r{display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+label.r span{min-width:118px}
+label.r input[type=range]{flex:1;accent-color:var(--accent)}
+label.r output{font:500 12px var(--mono);min-width:70px;text-align:right}
+label.c{display:inline-flex;gap:6px;align-items:center;font-size:13px;margin:2px 10px 2px 0}
+.panel h3{margin-bottom:6px}
+.panel section+section{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{text-align:left;font:600 13px var(--body);border-bottom:1px solid var(--line);padding:5px 4px}
+td{padding:5px 4px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top}
+td.r{text-align:right;font-family:var(--mono);font-size:13px;white-space:nowrap}
+.tag{font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.04em;border-radius:999px;padding:1px 8px;border:1px solid currentColor;white-space:nowrap}
+.tag.calc{color:var(--ok)}.tag.style{color:var(--warn)}.tag.data{color:var(--info)}
+.tag.rust{color:var(--accent)}.tag.pend{color:var(--warn)}.tag.page{color:var(--muted)}
+.tag.pass{color:var(--ok)}.tag.fail{color:var(--bad)}.tag.part{color:var(--warn)}
+.eqs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:12px}
+.eq h4{margin:0 0 4px;font:600 15px var(--body);display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}
+.eq p{font-size:14px;color:var(--muted)}
+.eq .num{font:12.5px/1.5 var(--mono);color:var(--ink);margin-top:6px}
+.tex{overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.katex{font-size:1em}.katex-display{margin:4px 0}
+.plots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px}
+canvas.plot{width:100%;height:230px;display:block}
+.quiz{border-left:3px solid var(--warn);padding:4px 0 4px 14px}
+details summary{cursor:pointer;color:var(--accent);font-weight:500}
+.src{font-size:13px;color:var(--muted)}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div class="wrap">
+  <a class="home" href="project-overview.html" target="_top">← Harness 3D</a>
+  <h1>Солнце</h1>
+  <p class="sub">Звезда класса G2V. Масса, радиус, светимость и эффективная температура считаются из констант. Ниже уравнения строения звезды и солнечного ветра, графики по ним и список доработок. У каждого слоя сцены есть пометка: <span class="tag calc">расчёт</span> — по формуле, <span class="tag style">стилизация</span> — нарисовано на глаз.</p>
+
+  <div class="viewer">
+    <div>
+      <div id="stage" aria-label="3D-сцена: Солнце. Тяните мышью, чтобы повернуть, колесо меняет масштаб.">
+        <div id="hud">загрузка…</div>
+        <div id="legend">метки: широты 0°, ±30°, ±60°<br>вращение Снодграсса–Ульриха</div>
+        <div id="err"></div>
+      </div>
+      <p class="src" style="margin-top:6px">Текстура фотосферы: <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a>, CC BY 4.0 (<code>overview-img/planet-8.jpg</code>). three.js 0.160, KaTeX 0.16.11.</p>
+    </div>
+    <div class="card panel">
+      <section>
+        <h3>Время</h3>
+        <label class="r"><span>Скорость, сут/с</span><input id="speed" type="range" min="0" max="10" step="0.1" value="2"><output id="speedv"></output></label>
+        <div class="ctl"><button class="btn" id="pause" type="button" aria-pressed="false">Пауза</button><button class="btn" id="reset" type="button">Сбросить метки</button><button class="btn main" id="flare" type="button">Вспышка</button></div>
+        <div class="ctl" style="margin-top:8px"><button class="btn" id="dive" type="button">К поверхности (8 Мм)</button><button class="btn" id="away" type="button">Весь диск</button></div>
+      </section>
+      <section>
+        <h3>Слои</h3>
+        <label class="c"><input type="checkbox" id="lGran" checked>грануляция 1 Мм <span class="tag calc">масштаб</span></label>
+        <label class="c"><input type="checkbox" id="lChromo" checked>хромосфера <span class="tag style">стил.</span></label>
+        <label class="c"><input type="checkbox" id="lProm" checked>протуберанцы по полю <span class="tag calc">B = −∇Φ</span></label>
+        <label class="c"><input type="checkbox" id="lCorona" checked>корона <span class="tag calc">Баумбах</span></label>
+        <label class="c"><input type="checkbox" id="lMarks" checked>метки вращения <span class="tag calc">расчёт</span></label>
+        <label class="c"><input type="checkbox" id="lTex" checked>текстура фотосферы <span class="tag data">карта</span></label>
+      </section>
+      <section>
+        <h3>Потемнение к краю</h3>
+        <label class="r"><span>u в I(μ)=1−u(1−μ)</span><input id="limbu" type="range" min="0" max="1" step="0.01" value="0.6"><output id="limbuv"></output></label>
+        <p class="muted" style="font-size:13px">0,6 — видимый свет (λ ≈ 550 нм). В Studio тот же закон: <code>LIMB_U = 0.6</code> в <code>material.rs</code>.</p>
+      </section>
+      <section>
+        <h3>Сейчас</h3>
+        <table id="now"></table>
+      </section>
+    </div>
+  </div>
+
+  <h2>Что рассчитано, а что стилизация</h2>
+  <div class="card">
+    <table>
+      <thead><tr><th>Слой</th><th>Как сделан</th><th>Статус</th></tr></thead>
+      <tbody>
+        <tr><td>Дифференциальное вращение</td><td>Каждый пиксель фотосферы и каждая метка поворачиваются на угол Ω(φ)·t, где Ω(φ) = A + B sin²φ + C sin⁴φ (Snodgrass &amp; Ulrich 1990). Период на экваторе 24,5 сут, на широте 60° 30,2 сут, у полюса 34,2 сут.</td><td><span class="tag calc">расчёт</span></td></tr>
+        <tr><td>Потемнение к краю</td><td>Линейный закон I(μ) = 1 − u(1 − μ), μ = cos угла между нормалью и лучом зрения. Покраснение края — подбор цвета.</td><td><span class="tag calc">расчёт</span> + <span class="tag style">цвет</span></td></tr>
+        <tr><td>Корона</td><td>Радиальный спад яркости K+F-короны по Баумбаху (1937): I/I☉ = 10⁻⁶ (0,0532 ρ⁻²·⁵ + 1,425 ρ⁻⁷ + 2,565 ρ⁻¹⁷). Отображается в логарифме. Лучи-стримеры и их число — стилизация.</td><td><span class="tag calc">спад</span> + <span class="tag style">лучи</span></td></tr>
+        <tr><td>Грануляция</td><td>Ячейка шума Ворлея — 1 Мм, средний размер гранулы (≈ 696 ячеек на радиус, ~1400 поперёк диска). Когда ячейка меньше ~3 пикселей, вместо неё берётся средняя яркость, иначе получилась бы рябь; гранулы видны при подлёте к поверхности (кнопка «К поверхности»). Гранулы вращаются жёстко с каррингтоновской скоростью: за их жизнь в 8–10 мин дифференциальный сдвиг ничтожен. Форма ячеек, контраст ±15% и смена рисунка в реальном времени страницы, а не в модельном, — стилизация.</td><td><span class="tag calc">масштаб</span> + <span class="tag style">форма</span></td></tr>
+        <tr><td>Хромосфера</td><td>Красный ободок Hα толщиной 0,3% радиуса (реальная хромосфера ~2 000 км ≈ 0,3% R☉). Яркость подобрана.</td><td><span class="tag style">стилизация</span></td></tr>
+        <tr><td>Протуберанцы и петли</td><td>Линии потенциального поля B = −∇Φ, ΔΦ = 0: под каждой из 12 активных областей погружён диполь (глубина 31–52 Мм), плюс слабый осевой диполь. Ориентация по закону Хейла (цикл 25: на севере ведущая полярность отрицательная) и закону Джоя (наклон 32,1°·sin|φ|). Линии стартуют у положительного пятна и трассируются RK4 до возврата на фотосферу. Каждая область вращается со скоростью своей широты Ω(φ). Вспышка загорается над линией раздела полярностей. Долготы областей из <code>material.rs</code>, широты сжаты к поясу пятен ±33°. Стилизация: сила диполей, пульсация яркости, бегущие сгустки плазмы. Граница: в потенциальном поле нет провисаний, поэтому спокойные протуберанцы-волокна (они лежат в провалах скрученного поля) так не получить; это аркады петель.</td><td><span class="tag calc">поле</span> + <span class="tag style">сила, яркость</span></td></tr>
+        <tr><td>Вспышка</td><td>Профиль блеска как у типичной вспышки класса M по GOES: рост ~4 мин, экспоненциальный спад ~15 мин, показан в ускорении 1 мин = 0,15 с. Место, размер и цвет — стилизация.</td><td><span class="tag style">стилизация</span></td></tr>
+        <tr><td>Масса, радиус, T<sub>eff</sub></td><td>M = GM☉/G по <code>SOLAR_GM</code> из <code>kepler.rs</code>; R и L — номинальные значения МАС 2015; T<sub>eff</sub> из Стефана–Больцмана.</td><td><span class="tag calc">расчёт</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Числа</h2>
+  <div class="card"><table id="numbers"></table></div>
+
+  <h2>Физика и уравнения</h2>
+  <p class="sub">Отметки у формул: <span class="tag rust">Rust · каталог</span> — формула из <code>crates/math_physics/assets/equations/stellar/</code> внесена в <code>catalog.json</code>, компилируется <code>math_tex</code> в Rust при сборке и вызывается из <code>src/stellar.rs</code>; <span class="tag rust">Rust · тест</span> — проходит разбор, проверку размерностей СИ и компиляцию через rustc в <code>tests/stellar.rs</code>, но в каталог не внесена; <span class="tag page">только страница</span> — формулы нет в крейте, она считается здесь в JS.</p>
+  <div class="eqs" id="eqs"></div>
+
+  <h2>Графики</h2>
+  <div class="plots">
+    <div class="card"><h3>Лейн–Эмден θ(ξ/ξ₁)</h3><canvas class="plot" id="pLE"></canvas><p class="src">RK4 в <code>build.py</code> и проверка RK4 в браузере. n = 3 — модель Эддингтона.</p></div>
+    <div class="card"><h3>Рост светимости L(t)/L☉</h3><canvas class="plot" id="pL"></canvas><p class="src">Gough 1981: L(t) = L☉ / [1 + 0,4(1 − t/t☉)], t☉ = 4,57 млрд лет. Только главная последовательность.</p></div>
+    <div class="card"><h3>Ветер Паркера и альвеновская скорость</h3><canvas class="plot" id="pW"></canvas>
+      <label class="r"><span>T короны, МК</span><input id="tcor" type="range" min="0.5" max="3" step="0.001" value="0.828"><output id="tcorv"></output></label>
+      <div class="ctl"><button class="btn" id="t45" type="button">Угол 45° на 1 а. е.</button></div>
+      <p class="src" id="wnote"></p>
+      <p class="src">По умолчанию T короны подобрана так, чтобы угол спирали на 1 а. е. был наблюдаемым 45°: tg ψ = Ωr/v, значит v(1 а. е.) = Ω · 1 а. е. ≈ 429 км/с — это медленный ветер. Выходит T ≈ 0,83 МК. Граница: настоящая корона горячее (1–2 МК); изотермическая модель без дополнительного нагрева даёт верную скорость только при заниженной T.</p></div>
+    <div class="card"><h3>Спираль Паркера (вид с полюса)</h3><canvas class="plot" id="pS"></canvas><p class="src">Линия поля, вмороженная в ветер скорости v(r), вращение Ω = 2π/25,38 сут. Кружки: орбиты Меркурия, Венеры, Земли, Марса. На орбите Земли линия поля идёт под углом 45° к радиусу.</p></div>
+    <div class="card"><h3>Потемнение к краю I(μ)</h3><canvas class="plot" id="pI"></canvas><p class="src">Линия — u с ползунка, штрих — <code>LIMB_U</code> из <code>material.rs</code> (читается при сборке <code>sun.json</code>).</p></div>
+    <div class="card"><h3>Период вращения P(φ)</h3><canvas class="plot" id="pR"></canvas><p class="src">Snodgrass &amp; Ulrich 1990 по допплерограммам Маунт-Вилсон, сидерический.</p></div>
+  </div>
+
+  <h2>Как улучшить Солнце</h2>
+  <p class="sub">Каждый пункт проверяется в браузере по тем же данным и формулам, что и графики выше. «Не выполнено» значит, что проверка честно не проходит на текущей модели.</p>
+  <div class="card"><table>
+    <thead><tr><th>#</th><th>Что улучшить</th><th>Проверка</th><th>Результат сейчас</th></tr></thead>
+    <tbody id="improve"></tbody>
+  </table></div>
+
+  <details class="quiz"><summary>Проверь себя</summary>
+    <p style="margin-top:8px"><b>Просто.</b> Солнце — шар газа, который не падает внутрь, потому что давление растёт к центру. Каждый слой держит вес всех слоёв над ним: dP/dr = −Gmρ/r². Если давление связано с плотностью степенью P = Kρ<sup>1+1/n</sup>, вся звезда описывается одним уравнением Лейна–Эмдена.</p>
+    <p style="margin-top:8px"><b>Пример.</b> Для n = 3 центр плотнее среднего в 54,2 раза: 1,41 г/см³ × 54,2 ≈ 76 г/см³. Стандартная модель Солнца даёт 150 г/см³ — политропа ошибается вдвое, но верно передаёт порядок величины и T<sub>c</sub> ≈ 12 МК против 15,7 МК.</p>
+    <p style="margin-top:8px"><b>Граница.</b> Политропа не знает, где идёт термоядерная реакция и где перенос излучением сменяется конвекцией (0,71 R☉). Изотермический ветер Паркера даёт правильный порядок скорости, но не разделяет медленный и быстрый ветер.</p>
+    <p style="margin-top:8px"><b>Вопрос:</b> почему край диска темнее центра? <b>Ответ:</b> у края луч зрения идёт наклонно и упирается в более высокие и холодные слои; по закону Стефана–Больцмана они светят слабее.</p>
+  </details>
+  <p class="src">Источники: МАС 2015 B3 (R☉, L☉); JPL DE440 (GM☉); Snodgrass &amp; Ulrich 1990, ApJ 351, 309; Baumbach 1937; Parker 1958, ApJ 128, 664; Gough 1981, Solar Phys. 74, 21; Bahcall, Serenelli &amp; Basu 2005 (BS05); Chandrasekhar 1939 (Лейн–Эмден). Данные страницы: <code>planet-data/sun/sun.json</code> из <code>planet-data/sun/build.py</code>.</p>
+</div>
+<script>/* back link: in the artifact the overview page is index.html */
+if (!/^(127\.0\.0\.1|localhost)$/.test(location.hostname) && location.protocol !== 'file:') document.querySelectorAll('a[href="project-overview.html"]').forEach((a) => a.href = 'index.html');</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js"></script>
+<script type="module" src="planet-sun.js"></script>
+</body>
+</html>

@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Уравнения математической физики</title>
+<meta name="claude:search" content="Обзор уравнений математической физики в Harness 3D и компилятора формул LaTeX в Rust. Карта областей от оптики до общей теории относительности со статусами: скомпилировано из каталога, написано вручную, только источник. Пайплайн компилятора, живые примеры формула — сгенерированный Rust — тест, поиск и фильтр по уравнениям, план следующих уравнений.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css">
+<style>
+/* Tokens follow project-overview.html: violet = compiler, teal = compiled + tested,
+   amber = hand-written Rust, blue = source only. */
+:root{
+  --bg:#f6f5f8; --surface:#ffffff; --ink:#26242b; --muted:#6b6874; --line:#dedce4;
+  --accent:#64419b; --ok:#176b65; --warn:#b7791f; --info:#245a91; --code:#f1eff5;
+  --display:'Fraunces',Georgia,serif; --body:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#17151b; --surface:#201e26; --ink:#ece9f1; --muted:#9a97a6; --line:#34313d;
+  --accent:#b497e6; --ok:#4fc0b6; --warn:#e0a94a; --info:#7fb3ea; --code:#1a1820; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#17151b; --surface:#201e26; --ink:#ece9f1; --muted:#9a97a6; --line:#34313d;
+  --accent:#b497e6; --ok:#4fc0b6; --warn:#e0a94a; --info:#7fb3ea; --code:#1a1820; color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body);overflow-x:clip}
+main{max-width:1040px;margin:0 auto;padding:32px max(16px,3vw) 56px;display:flex;flex-direction:column;gap:44px}
+h1,h2,h3{font-family:var(--display);font-weight:600;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,5.5vw,48px);line-height:1.05}
+h2{font-size:26px;margin-bottom:6px}
+h3{font-size:19px}
+p{margin:0}
+code{font:13.5px var(--mono);overflow-wrap:anywhere}
+.lead{font-size:18px;max-width:64ch;margin-top:14px}
+.sub{color:var(--muted);max-width:68ch;margin-bottom:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px}
+.scroll{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:15px;margin-top:18px}
+.scroll a{color:var(--accent);text-decoration:none;border-bottom:1px solid transparent}
+.scroll a:hover{border-bottom-color:var(--accent)}
+a{color:var(--accent)}
+/* figures */
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:22px}
+.fig{border-top:3px solid var(--line);padding-top:8px}
+.fig b{display:block;font:600 34px/1.1 var(--display)}
+.fig span{font-size:14px;color:var(--muted)}
+.fig.c{border-top-color:var(--ok)}.fig.c b{color:var(--ok)}
+.fig.h{border-top-color:var(--warn)}.fig.h b{color:var(--warn)}
+.fig.s{border-top-color:var(--info)}.fig.s b{color:var(--info)}
+.fig.m{border-top-color:var(--accent)}.fig.m b{color:var(--accent)}
+/* pipeline */
+.pipe{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;margin-top:22px;counter-reset:s}
+.step{position:relative;padding:14px 16px 16px;background:var(--surface);border:1px solid var(--line);margin:-1px 0 0 -1px}
+.step:first-child{border-radius:10px 0 0 10px}.step:last-child{border-radius:0 10px 10px 0;background:color-mix(in srgb,var(--ok) 10%,var(--surface))}
+.step h3{font-size:17px;color:var(--accent)}
+.step:last-child h3{color:var(--ok)}
+.step p{font-size:14px;margin-top:6px}
+.step code{font-size:12.5px;color:var(--muted)}
+.step .tex{margin-top:8px;font-size:14px;overflow-x:auto}
+@media(max-width:700px){.step,.step:first-child,.step:last-child{border-radius:0}.pipe{grid-template-columns:minmax(0,1fr)}}
+/* status chips */
+.chip{display:inline-block;font:500 12.5px var(--mono);padding:2px 8px;border:1px solid var(--line);border-radius:999px;color:var(--muted);white-space:nowrap}
+.chip.compiled{color:var(--ok);border-color:var(--ok)}
+.chip.hand{color:var(--warn);border-color:var(--warn)}
+.chip.source{color:var(--info);border-color:var(--info)}
+.chip.measured{color:var(--accent);border-color:var(--accent)}
+/* domain map */
+.map{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}
+.dom h3{font-size:18px}
+.dom .bar{display:flex;height:10px;border-radius:3px;overflow:hidden;background:var(--line);margin:10px 0 8px}
+.dom .bar i{display:block;height:100%}
+.dom .bar .c{background:var(--ok)}.dom .bar .h{background:var(--warn)}.dom .bar .s{background:var(--info)}
+.dom .n{font:13px var(--mono);color:var(--muted)}
+.dom ul{margin:8px 0 0;padding-left:18px;font-size:14.5px}
+.dom li{margin:3px 0}
+.dom .where{font-size:13.5px;color:var(--muted);margin-top:8px}
+.dom button{all:unset;cursor:pointer;color:var(--accent);font-size:14px;margin-top:10px;display:inline-block}
+.dom button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* examples */
+.ex{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:16px;align-items:start}
+@media(max-width:820px){.ex{grid-template-columns:minmax(0,1fr)}}
+.ex + .ex{margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+.ex .tex{font-size:17px;overflow-x:auto;padding:6px 0}
+.ex .facts{font-size:14.5px;margin-top:10px;display:grid;gap:6px}
+.ex .facts b{font-weight:600}
+.code{position:relative}
+pre{margin:0;background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow-x:auto;font:12.5px/1.55 var(--mono)}
+.code .path{font:12.5px var(--mono);color:var(--muted);margin:10px 0 4px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.code .path:first-child{margin-top:0}
+.copy{font:12px var(--mono);background:var(--surface);color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:3px 8px;cursor:pointer}
+.copy:focus-visible{outline:2px solid var(--accent)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.tab{font:500 15px var(--body);min-height:44px;padding:8px 14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;cursor:pointer}
+.tab[aria-selected="true"]{border-color:var(--accent);color:var(--accent);font-weight:600}
+.tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* search */
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.tools input[type=search],.tools select{font:16px var(--body);min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
+.tools input[type=search]{flex:1 1 220px}
+.tools input:focus-visible,.tools select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.tools label{display:inline-flex;gap:6px;align-items:center;font-size:15px;min-height:44px;cursor:pointer}
+.tools input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+.count{font:13px var(--mono);color:var(--muted);margin-bottom:8px}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.item{display:flex;flex-direction:column;gap:8px;border-left:3px solid var(--line)}
+.item.compiled{border-left-color:var(--ok)}.item.hand{border-left-color:var(--warn)}.item.source{border-left-color:var(--info)}
+.item .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.item h3{font:600 16px var(--body)}
+.item .tex{overflow-x:auto;font-size:15px;padding:2px 0}
+.item .meta{font-size:13.5px;color:var(--muted);display:grid;gap:3px}
+.item .meta code{font-size:12.5px}
+.item .measured{font-size:13.5px;color:var(--accent)}
+.empty{color:var(--muted);padding:20px 0}
+/* truth table */
+table{border-collapse:collapse;width:100%}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:15px;vertical-align:top}
+th{font:500 13px var(--body);color:var(--muted)}
+.wrap{overflow-x:auto}
+/* next */
+.next{display:grid;gap:12px}
+.nx{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px}
+.nx .k{font:600 28px/1 var(--display);color:var(--accent)}
+.nx .tex{overflow-x:auto;font-size:15px;margin:6px 0}
+.nx ul{margin:6px 0 0;padding-left:18px;font-size:14.5px}
+.nx li{margin:3px 0}
+.feyn{border-left:3px solid var(--accent);padding:4px 0 4px 14px;margin-top:16px;font-size:15px;display:grid;gap:6px}
+details summary{cursor:pointer;color:var(--accent)}
+.katex{font-size:1.04em}
+.katex-display{margin:4px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>Формула в LaTeX становится функцией Rust на этапе сборки</h1>
+  <p class="lead">39 уравнений из томов II, V, VI, VII и VIII Ландау–Лифшица, Тихонова–Самарского, статьи Паркера 1958 года и книги Эддингтона 1926 года, 4 действия (три механических и геодесические Шварцшильда), 3 метрики ds² (сфера, Шварцшильд, вращающаяся система) и система ОДУ лазера лежат в каталоге как <code>.tex</code>. <code>build.rs</code> разбирает их, проверяет размерности и печатает Rust. Тесты сверяют результат с эталонами и порядком сходимости. Рядом — рукописные решатели и библиотека источников, которые ещё не скомпилированы.</p>
+  <div class="figs" id="figs"></div>
+  <nav class="scroll" aria-label="Разделы">
+    <a href="#compiler">Компилятор</a><a href="#domains">Карта областей</a><a href="#search">Поиск уравнений</a><a href="#landau">Ландау–Лифшиц и Риман</a><a href="#next">Что дальше</a><a href="#repro">Как проверить</a>
+  </nav>
+</header>
+
+<section id="compiler">
+  <h2>Пять шагов от формулы до проверенного кода</h2>
+  <p class="sub">Путь одной строки каталога, <code>heat3.tex</code>. Каждый шаг — реальный модуль <code>math_tex</code>; ошибка на любом из них останавливает сборку <code>math_physics</code>.</p>
+  <div class="pipe">
+    <div class="step"><h3>LaTeX</h3><p>Файл каталога и запись с единицами СИ и сигнатурой.</p><div class="tex" data-tex="\frac{\partial T}{\partial t} = \alpha \Delta T"></div><code>assets/equations/heat3.tex · catalog.json</code></div>
+    <div class="step"><h3>Разбор</h3><p>Свой лексер, без исполнения TeX. Решение о виде документа: формулы, система или действие с <code>\dot</code>.</p><code>math_tex::latex::parse · document</code></div>
+    <div class="step"><h3>Размерности</h3><p>Пять базовых: м, кг, с, А, К. <code>∂T/∂t</code> [K/s] = α [m²/s] · ΔT [K/m²].</p><code>dimension::check</code></div>
+    <div class="step"><h3>Дискретизация</h3><p>Δ → центральная разность, ∂/∂t → явный шаг, система → RK4 и проекция давления.</p><code>spatial.rs · system.rs · tensor.rs · calculus.rs</code></div>
+    <div class="step"><h3>Rust и тест</h3><p><code>OUT_DIR/equations.rs</code>: функции <code>calc_*</code>, 4 <code>system_*</code>, модули <code>variational</code>, <code>schwarzschild</code>, три <code>metric_*</code> и <code>ode_laser</code>. SHA-256 каждого <code>.tex</code> в <code>EQUATION_META</code>.</p><code>build.rs → mod generated · tests/*.rs</code></div>
+  </div>
+  <div class="feyn">
+    <p><b>Просто.</b> Компилятор — печатный станок для карточек формул: он не решает задачу сам, а печатает Rust-функцию правой части. Сетку, границы и шаги времени держит рукописная оболочка (<code>Grid3</code>, <code>solver_runtime</code>, <code>noether::rk4</code>).</p>
+    <p><b>Пример.</b> Поменяйте в тесте <code>z=\frac{a+b}{2}c^2</code> плюс на минус: программа, собранная <code>rustc</code>, печатает 8 вместо 24 (<code>tests/compiler.rs · generated_program_changes_with_tex</code>).</p>
+    <p><b>Границы.</b> Поддержано подмножество TeX: скаляры, индексы 3×3, ∇, ∇·, ∇×, Δ, производные, интегралы Симпсона, √, sin и cos, системы первого порядка на сетке, системы ОДУ без сетки, действия в полярных координатах и метрики ds² до четырёх координат. Нет комплексных чисел, граничных условий в TeX и разбора во время работы программы.</p>
+    <details><summary>Проверь себя</summary><p style="margin-top:6px">Что поймает <code>dimension::check</code>, если в <code>heat3.tex</code> написать α ∇T вместо α ΔT? Несовпадение размерностей: ∇T даёт K/m, правая часть станет м·К/с, а слева К/с. Сборка остановится до появления Rust-кода.</p></details>
+  </div>
+
+  <h3 style="margin:30px 0 12px">Шесть живых примеров: формула, сгенерированный Rust, вызов и тест</h3>
+  <div class="tabs" role="tablist" id="extabs"></div>
+  <div class="card" id="ex"></div>
+</section>
+
+<section id="domains">
+  <h2>Карта областей: все 11 есть в коде</h2>
+  <p class="sub">Зелёный — скомпилировано из <code>.tex</code> каталога и покрыто тестом. Жёлтый — рукописный Rust с тестом, формула не в каталоге. Синий — только источник в <code>LaTeX/</code> или <code>PDF/</code>. Метка «измерено» означает число из теста: эталон или порядок сходимости.</p>
+  <div class="map" id="map"></div>
+</section>
+
+<section id="search">
+  <h2>Поиск по уравнениям</h2>
+  <p class="sub">Ищет по названию, тексту TeX, файлу, функции Rust и тесту.</p>
+  <div class="tools">
+    <input type="search" id="q" placeholder="например, Пуазейль, nabla, calc_q, systems.rs" aria-label="Поиск">
+    <select id="dom" aria-label="Область"></select>
+    <select id="st" aria-label="Статус">
+      <option value="">Все статусы</option>
+      <option value="compiled">Скомпилировано из .tex + тест</option>
+      <option value="hand">Рукописный Rust + тест</option>
+      <option value="source">Только источник</option>
+    </select>
+    <label><input type="checkbox" id="meas"> только измеренное</label>
+  </div>
+  <div class="count" id="count" aria-live="polite"></div>
+  <div class="list" id="list"></div>
+</section>
+
+<section id="landau">
+  <h2>Ландау–Лифшиц и Риман: что в коде, а что на полке</h2>
+  <p class="sub">Поиск по Wiki, <code>LaTeX/</code> и <code>crates/</code>; каталог сверен 19 декабря 2026.</p>
+  <div class="wrap"><table class="stack">
+    <thead><tr><th>Источник</th><th>Где лежит</th><th>Что реализовано</th><th>Статус</th></tr></thead>
+    <tbody>
+      <tr><td>LL VI «Гидродинамика»</td><td><code>PDF/06 - Гидродинамика.pdf</code>, SHA-256 в <code>catalog.json</code></td><td>§1 непрерывность, §2 завихренность, §15 Навье–Стокс, §17 Куэтт и Пуазейль, §50 конвекция, §64 звук; §3 гидростатика звезды, §4 сухоадиабатический градиент — 11 записей каталога</td><td><span class="chip compiled">скомпилировано</span></td></tr>
+      <tr><td>LL VII «Теория упругости»</td><td><code>PDF/07 - Теория упругости.pdf</code></td><td>§4 закон Гука и энергия, §5 стержень, §7 температурная сила, §22 волны, §31 теплопроводность — 11 записей (с Тихоновым–Самарским ещё 3, одна общая)</td><td><span class="chip compiled">скомпилировано</span></td></tr>
+      <tr><td>LL II «Теория поля»</td><td><code>PDF/02 - Теория поля.pdf</code></td><td>§100–104: гравитационный радиус, фотонная орбита, ISCO, захват света, тень, смещение перигелия, горизонт Керра — 7 записей</td><td><span class="chip compiled">скомпилировано</span></td></tr>
+      <tr><td>LL V «Статистическая физика, ч. 1»</td><td><code>PDF/05 - Статистическая физика, часть 1.pdf</code></td><td>§63 закон Стефана–Больцмана (светимость звезды), §107 уравнение Лейна–Эмдена — 2 записи</td><td><span class="chip compiled">скомпилировано</span></td></tr>
+      <tr><td>LL VIII «Электродинамика сплошных сред»</td><td><code>PDF/08 - Электродинамика сплошных сред.pdf</code></td><td>§29 потенциальное поле, §66 уравнение индукции и плазменное β, §69 альфвеновская скорость — 4 записи</td><td><span class="chip compiled">скомпилировано</span></td></tr>
+      <tr><td>Parker 1958, ApJ 128</td><td><code>PDF/Classics/</code></td><td>(26)–(27): спираль Паркера, азимутальное поле солнечного ветра — 1 запись</td><td><span class="chip compiled">скомпилировано</span></td></tr>
+      <tr><td>Eddington 1926</td><td><code>PDF/Classics/</code></td><td>§75, (75·5): лучистый перенос, градиент температуры в недрах звезды — 1 запись</td><td><span class="chip compiled">скомпилировано</span></td></tr>
+      <tr><td>LL I, III, IV, IX, X</td><td><code>PDF/01…10</code></td><td>Нет записей каталога. Механика Кеплера взята из действия, а не со страниц тома I</td><td><span class="chip source">источник</span></td></tr>
+      <tr><td>LL III, LaTeX-перевёрстка</td><td><code>LaTeX/landau-quantum-mechanics-reedited</code>, 9 глав, 5 и 7 — заглушки</td><td>Ничего. Символы 3j/6j в <code>variation/wigner.rs</code> написаны независимо, без ссылки на LL III</td><td><span class="chip source">источник</span></td></tr>
+      <tr><td>Риман 1854/1867</td><td><code>PDF/Classics/</code>: немецкий текст и перевод Клиффорда</td><td>Тензор кривизны R^a_bcd, Риччи и инвариант Кречмана считаются из скомпилированной метрики: <code>connection::riemann</code>, тесты <code>tests/connection.rs</code> (сфера R = 2/a², Шварцшильд K = 48k²/r⁶)</td><td><span class="chip compiled">кривизна скомпилирована</span></td></tr>
+      <tr><td>Ricci–Levi-Civita 1901, Seago GR</td><td><code>PDF/Classics/</code>, <code>LaTeX/university-physics-notes/year-4/General-Relativity/gr.tex</code></td><td>Экваториальные геодесические Шварцшильда: <code>assets/actions/schwarzschild.tex</code> → <code>mod schwarzschild</code>, тест <code>tests/geodesic.rs</code>. Символы Кристоффеля для любой метрики ds²: <code>assets/metrics/*.tex</code> → <code>metric_*::christoffel</code>; на экваторе они дают те же ускорения, что действие</td><td><span class="chip compiled">Γ и геодесические скомпилированы</span></td></tr>
+    </tbody>
+  </table></div>
+  <div class="feyn">
+    <p><b>Вывод.</b> Формулы скомпилированы в Rust со страницами и SHA-256 PDF из пяти томов Ландау–Лифшица (II, V, VI, VII, VIII), Тихонова–Самарского, статьи Паркера 1958 года и книги Эддингтона 1926 года. Из ОТО и Римана скомпилированы геодесические Шварцшильда, символы Кристоффеля и тензор кривизны. Остальные тома собраны как литература. Полного официального LaTeX Ландау–Лифшица нет.</p>
+    <details><summary>Проверь себя</summary><p style="margin-top:6px">Доказывает ли SHA-256 книги в <code>catalog.json</code>, что формула перенесена верно? Нет. Хеш подтверждает, что это тот же PDF; перенос проверяют тесты против эталонов (например, интеграл против Пуазейля).</p></details>
+  </div>
+</section>
+
+<section id="next">
+  <h2>Что компилировать дальше</h2>
+  <p class="sub">Порядок — от того, что почти готово в компиляторе, к тому, что требует нового вида документа. Каждое уравнение входит как чистое ядро: сгенерированная функция правой части без состояния, а сетка, шаги и запись остаются в оболочке, как требует <code>docs/functional-rust.md</code>.</p>
+  <div class="next" id="nextlist"></div>
+</section>
+
+<section id="repro">
+  <h2>Как проверить</h2>
+  <p class="sub">Прогон 18 декабря 2026, отдельный <code>CARGO_TARGET_DIR</code>, release: 8 наборов, 39 тестов, все прошли. Числа сходимости на странице — из вывода этих тестов с <code>--nocapture</code>.</p>
+  <div class="code">
+    <div class="path"><span>Сгенерированный Rust всего каталога</span><button class="copy" data-copy="c1">Копировать</button></div>
+    <pre id="c1">cargo run -q -p math_physics --example latex_to_rust -- --catalog</pre>
+    <div class="path"><span>Компилятор, поля, системы, Кеплер</span><button class="copy" data-copy="c2">Копировать</button></div>
+    <pre id="c2">cargo test -p math_physics --release --test compiler --test fields --test systems --test variation --test dimension --test physics --test dt_hint --test coverage</pre>
+    <div class="path"><span>Числа сходимости</span><button class="copy" data-copy="c3">Копировать</button></div>
+    <pre id="c3">cargo test -p math_physics --release --test fields convergence_of_heat_and_sound -- --nocapture</pre>
+  </div>
+  <p class="sub" style="margin-top:14px">Данные страницы: <code>docs/math-data/equations.json</code>, собирается <code>python3 docs/math-data/build.py .</code> из живого <code>catalog.json</code> и <code>.tex</code>.</p>
+</section>
+
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js"></script>
+<script src="math.js"></script>
+</body>
+</html>

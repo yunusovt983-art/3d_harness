@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Галактика и чёрная дыра — Harness 3D</title>
+<meta name="claude:search" content="Интерактивный Млечный Путь в 3D с перемычкой и спиральными рукавами, путь Солнца за ±250 млн лет и кривая вращения. Камера плавно приближается к центру до чёрной дыры Стрелец A*, которую рисует шейдер трассировки лучей в метрике Шварцшильда: тень, кольцо фотонов, аккреционный диск с доплеровским усилением, линзирование звёзд. Показаны орбита звезды S2 с прецессией, уравнения ОТО и каталог формул чёрных дыр, голографии, струн и бран с фильтром по статусу. Похоже на космический симулятор или планетарий.">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css">
+<style>
+/* Tokens copied from project-overview.html :root. */
+:root{
+  --bg:#f6f5f8; --surface:#ffffff; --ink:#26242b; --muted:#6b6874; --line:#dedce4;
+  --accent:#64419b; --ok:#176b65; --warn:#b7791f; --info:#245a91;
+  --display:'Fraunces',Georgia,serif; --body:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#17151b; --surface:#201e26; --ink:#ece9f1; --muted:#9a97a6; --line:#34313d;
+  --accent:#b497e6; --ok:#4fc0b6; --warn:#e0a94a; --info:#7fb3ea; color-scheme:dark}}
+:root[data-theme=light]{--bg:#f6f5f8; --surface:#ffffff; --ink:#26242b; --muted:#6b6874; --line:#dedce4;--accent:#64419b; --ok:#176b65; --warn:#b7791f; --info:#245a91;color-scheme:light}
+:root[data-theme=dark]{--bg:#17151b; --surface:#201e26; --ink:#ece9f1; --muted:#9a97a6; --line:#34313d;--accent:#b497e6; --ok:#4fc0b6; --warn:#e0a94a; --info:#7fb3ea; color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--body);overflow-x:clip}
+.wrap{display:flex;flex-direction:column;gap:14px;padding:2px 0 8px}
+h2,h3{font-family:var(--display);font-weight:600;margin:0}
+h3{font-size:19px}
+p{margin:0}
+code{font:13px var(--mono);overflow-wrap:anywhere}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.tag{font:500 12px var(--mono);text-transform:uppercase;letter-spacing:.04em}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.info{color:var(--info)}.acc{color:var(--accent)}
+.muted{color:var(--muted)}
+.viewer{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(250px,1fr);gap:14px;align-items:start}
+@media(max-width:780px){.viewer{grid-template-columns:1fr}}
+#stage{position:relative;aspect-ratio:16/11;min-height:360px;background:#030306;border-radius:10px;overflow:hidden;border:1px solid var(--line);touch-action:none;cursor:grab}
+#stage canvas{display:block;width:100%;height:100%}
+#overlay,#labels{position:absolute;inset:0;pointer-events:none}
+.lbl{position:absolute;font:500 12px var(--body);color:#e8e6f0;text-shadow:0 0 3px #000,0 0 6px #000;white-space:nowrap;transform:translate(8px,-16px)}
+.lbl.bh{color:#ffcf8a}
+#hud{position:absolute;left:10px;top:8px;font:12px/1.45 var(--mono);color:#d6d3e2;text-shadow:0 0 3px #000;pointer-events:none}
+#hud b{font-size:15px;color:#fff}
+#scalebar{position:absolute;left:12px;bottom:12px;font:12px var(--mono);color:#d6d3e2;text-shadow:0 0 3px #000;pointer-events:none}
+#scalebar i{display:block;height:6px;border:1px solid #d6d3e2;border-top:0;margin-top:3px}
+#ladder{position:absolute;right:10px;top:8px;display:flex;flex-direction:column;gap:2px;font:11px var(--mono);color:#8f8ca0;text-align:right;pointer-events:none;text-shadow:0 0 3px #000}
+#ladder span.on{color:#ffd27a}
+#err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;color:#ddd;padding:24px;text-align:center}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn,select{font:500 13px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 11px;cursor:pointer;min-height:36px}
+.btn.main{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:600}
+.btn:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg .btn{border:0;border-radius:0}
+.seg .btn+.btn{border-left:1px solid var(--line)}
+input[type=range]{flex:1;min-width:160px;accent-color:var(--accent)}
+label.r{display:flex;gap:8px;align-items:center;flex:1;min-width:240px;font-size:13px}
+label.r output{font:500 13px var(--mono);min-width:74px;text-align:right;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td{padding:4px 2px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top}
+td.r{text-align:right;font-family:var(--mono);font-size:13px}
+#info p{margin:8px 0 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+ul.plain{margin:8px 0 0;padding-left:18px}ul.plain li{margin:5px 0}
+ol.plan{margin:8px 0 0;padding-left:20px}
+ol.plan li{margin:0 0 10px}
+ol.plan b{font-weight:600}
+ol.plan .chk{display:block;color:var(--muted);font-size:14px}
+.quiz{border-left:3px solid var(--warn);padding:4px 0 4px 14px}
+details summary{cursor:pointer;color:var(--accent);font-weight:500}
+.eqs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:14px}
+.eq h4{margin:0 0 4px;font:600 14px var(--body)}
+.eq p{font-size:14px;color:var(--muted)}
+.tex{overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.katex{font-size:.98em}
+.katex-display{margin:4px 0}
+.flist h4{margin:16px 0 6px;font:600 16px var(--display)}
+.fitem{border-top:1px solid var(--line);padding:10px 0}
+.fitem .head{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}
+.fitem .head b{font-weight:600}
+.badge{font:500 12px var(--body);border-radius:999px;padding:1px 9px;border:1px solid currentColor}
+.badge.observed{color:var(--ok)}.badge.theory{color:var(--info)}.badge.hypothesis{color:var(--warn)}
+.badge.rust{color:var(--accent)}.badge.norust{color:var(--muted)}.badge.catalog{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.fitem p{font-size:14px;margin-top:4px}
+.fitem details{font-size:13px;margin-top:4px}
+.fitem pre{font:12px/1.5 var(--mono);background:var(--bg);border-radius:6px;padding:6px 8px;overflow-x:auto;margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+canvas.plot{width:100%;height:240px;display:block}
+.src{font-size:13px;color:var(--muted)}
+.src a{color:var(--info)}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div class="wrap">
+  <div class="viewer">
+    <div>
+      <div id="stage" aria-label="3D-сцена: галактика и чёрная дыра Стрелец A*. Тяните мышью, чтобы повернуть, колесо меняет масштаб.">
+        <canvas id="overlay"></canvas>
+        <div id="labels"></div>
+        <div id="hud">генерация звёзд…</div>
+        <div id="ladder"><span data-l="0">кпк · Галактика</span><span data-l="1">пк · ядерное скопление</span><span data-l="2">а. е. · звезда S2</span><span data-l="3">r<sub>s</sub> · Sgr A*</span></div>
+        <div id="scalebar"><span id="sbText"></span><i id="sbBar"></i></div>
+        <div id="err"></div>
+      </div>
+    </div>
+    <div class="card" id="info" aria-live="polite">
+      <h3 id="infoTitle">Млечный Путь</h3>
+      <p id="infoText" class="muted">Нажмите «К Sgr A*»: камера пройдёт 10 порядков масштаба от 40 кпк до 15 радиусов Шварцшильда.</p>
+      <table id="infoTable" style="margin-top:8px"></table>
+    </div>
+  </div>
+
+  <div class="ctl" role="group" aria-label="Перелёт">
+    <button class="btn main" id="dive">К Sgr A* ▸</button>
+    <span class="seg" role="group" aria-label="Уровни масштаба">
+      <button class="btn" data-go="0">Галактика</button>
+      <button class="btn" data-go="1">Ядро, 10 пк</button>
+      <button class="btn" data-go="2">S2, 7000 а. е.</button>
+      <button class="btn" data-go="3">Чёрная дыра</button>
+    </span>
+    <button class="btn" id="play" aria-pressed="true">❚❚ Пауза</button>
+  </div>
+  <div class="ctl"><label class="r">Расстояние камеры <input type="range" id="zoom" min="10.95" max="21.1" step="0.005" value="21"><output id="zoomOut"></output></label></div>
+  <div class="ctl"><label class="r">Время Галактики <input type="range" id="time" min="-250" max="250" step="0.5" value="0"><output id="timeOut">0 млн лет</output></label>
+    <span class="seg" role="group" aria-label="Чем вращать звёзды">
+      <button class="btn" id="rotPattern" aria-pressed="true" title="Звёзды движутся как волна плотности с Ωp">Узор Ωp</button>
+      <button class="btn" id="rotStars" aria-pressed="false" title="Каждая звезда со своей Ω(R) = v_c/R">Звёзды v<sub>c</sub>(R)</button>
+    </span>
+  </div>
+  <div class="ctl" role="group" aria-label="Чёрная дыра">
+    <select id="shift" aria-label="Смещение частоты диска">
+      <option value="0" selected>Диск: полный g (Доплер + ОТО)</option>
+      <option value="1">Диск: только √(1−2M/r)</option>
+      <option value="2">Диск: без смещения, g = 1</option>
+    </select>
+    <button class="btn" id="tDisk" aria-pressed="true">Аккреционный диск</button>
+    <button class="btn" id="tGrid" aria-pressed="false">Сетка на небе</button>
+    <button class="btn" id="tKerr" aria-pressed="true">Контур тени Керра</button>
+    <label class="r" style="min-width:200px;flex:0 1 300px">Спин a/M <input type="range" id="spin" min="0" max="0.998" step="0.002" value="0.9"><output id="spinOut">0,900</output></label>
+    <label class="r" style="min-width:200px;flex:0 1 300px">Прецессия S2 <input type="range" id="prec" min="1" max="40" step="1" value="20"><output id="precOut">×20</output></label>
+  </div>
+
+  <div class="grid">
+    <div class="card"><div class="tag info">Кривая вращения</div>
+      <p style="margin-top:8px">v<sub>c</sub>(R) = √(R ∂Φ/∂R) при z = 0 для той же модели потенциала, что в <code>solar/dynamics.rs</code>: ядро и балдж Хернквиста, диск Миямото–Нагаи, гало NFW. Пунктир — аппроксимация измерений Eilers et al. 2019: 229 − 1,7 (R − R₀) км/с.</p>
+      <canvas class="plot" id="curve" aria-label="График кривой вращения"></canvas>
+      <p class="src" id="curveNote"></p>
+    </div>
+    <div class="card"><div class="tag acc">Стрелец A*: числа</div>
+      <table id="bhTable" style="margin-top:8px"></table>
+      <p class="src" style="margin-top:8px">M = 4,297·10⁶ M☉ и R₀ = 8,277 кпк — GRAVITY 2022. Кольцо EHT 2022: 51,8 ± 2,3 мкс дуги.</p>
+    </div>
+    <div class="card"><div class="tag ok">Звезда S2</div>
+      <table id="s2Table" style="margin-top:8px"></table>
+      <p class="src" style="margin-top:8px">Элементы орбиты: GRAVITY 2020, A&amp;A 636, L5. Там же измерено f<sub>SP</sub> = 1,10 ± 0,19: прецессия совпадает с ОТО (f = 1) и не совпадает с Ньютоном (f = 0).</p>
+    </div>
+  </div>
+
+  <div class="card"><div class="tag acc">Уравнения</div>
+    <div class="eqs" style="margin-top:10px">
+      <div class="eq"><h4>Метрика Шварцшильда</h4><div class="tex" data-tex="ds^2=-\Big(1-\frac{r_s}{r}\Big)c^2dt^2+\frac{dr^2}{1-r_s/r}+r^2d\Omega^2,\quad r_s=\frac{2GM}{c^2}"></div><p>Для Sgr A* r<sub>s</sub> ≈ 1,27·10⁷ км ≈ 0,085 а. е., меньше орбиты Меркурия в 5 раз.</p></div>
+      <div class="eq"><h4>Метрика Керра (Бойер–Линдквист)</h4><div class="tex" data-tex="ds^2=-\Big(1-\tfrac{2Mr}{\Sigma}\Big)dt^2-\tfrac{4Mar\sin^2\theta}{\Sigma}dt\,d\phi+\tfrac{\Sigma}{\Delta}dr^2+\Sigma d\theta^2+\Big(r^2+a^2+\tfrac{2Ma^2r\sin^2\theta}{\Sigma}\Big)\sin^2\theta\,d\phi^2"></div><div class="tex" data-tex="\Sigma=r^2+a^2\cos^2\theta,\quad \Delta=r^2-2Mr+a^2,\quad r_\pm=M\pm\sqrt{M^2-a^2}"></div><p>Единицы G = c = 1, a = J/(Mc). Горизонт r₊ при a → M сжимается от 2M до M.</p></div>
+      <div class="eq"><h4>Орбита фотона (решается в шейдере)</h4><div class="tex" data-tex="\frac{d^2u}{d\varphi^2}+u=3Mu^2,\qquad u=\frac1r"></div><div class="tex" data-tex="\Big(\frac{du}{d\varphi}\Big)^2=\frac1{b^2}-u^2(1-2Mu),\quad b=\frac{r_0\sin\alpha}{\sqrt{1-2M/r_0}}"></div><p>Для каждого пикселя — своя плоскость орбиты и прицельный параметр b; интегратор Рунге–Кутты 4-го порядка с шагом Δφ = 0,02.</p></div>
+      <div class="eq"><h4>Фотонная сфера, тень, ISCO</h4><div class="tex" data-tex="r_{ph}=3M=1{,}5\,r_s,\quad b_c=3\sqrt3\,M,\quad \theta_{sh}=\frac{2\sqrt{27}\,GM}{c^2D}"></div><div class="tex" data-tex="r_{isco}=6M=3r_s;\ \ \text{Керр: } r_{isco}=M\big(3+Z_2\mp\sqrt{(3-Z_1)(3+Z_1+2Z_2)}\big)"></div><p>Знак «−» для прямых орбит. При a = 0,998 M прямая ISCO ≈ 1,24 M.</p></div>
+      <div class="eq"><h4>Смещение частоты в тонком диске</h4><div class="tex" data-tex="g=\frac{\nu_{obs}}{\nu_{em}}=\frac{\sqrt{1-3M/r}}{\sqrt{1-2M/r_0}\,(1-\Omega\lambda)},\quad \Omega=\sqrt{\frac{M}{r^3}},\ \lambda=\frac{L_z}{E}"></div><div class="tex" data-tex="I_{obs}=g^4 I_{em},\qquad F(r)\propto \frac{1}{r^3}\Big(1-\sqrt{r_{isco}/r}\Big)"></div><p>Инвариант I<sub>ν</sub>/ν³ даёт g⁴ для полной яркости: приближающаяся сторона ярче.</p></div>
+      <div class="eq"><h4>Прецессия перицентра S2</h4><div class="tex" data-tex="\Delta\varphi=\frac{6\pi GM}{c^2a(1-e^2)}\approx 12'\ \text{за оборот}"></div><p>Это та же формула, что даёт 43″ за век для Меркурия. Для S2 эффект в ~10⁴ раз больше за один оборот.</p></div>
+      <div class="eq"><h4>Температура Хокинга</h4><div class="tex" data-tex="T_H=\frac{\hbar c^3}{8\pi G M k_B}\approx\frac{6{,}17\cdot10^{-8}\,\text{K}}{M/M_\odot}"></div><p id="hawkingNote">Для Sgr A* …</p></div>
+      <div class="eq"><h4>Галактика</h4><div class="tex" data-tex="\Sigma(R,\varphi)\propto e^{-R/R_d}\big[1+A\cos m(\varphi+\vartheta(R,t)-\tfrac{\pi}2)\big],\ \ \vartheta=\vartheta_0+\Omega_pt-\frac{\ln(R/8)}{\tan p}"></div><p>m = 4, угол закрутки p = 15,5°, R<sub>d</sub> = 2,6 кпк, Ω<sub>p</sub> = 25 км/с/кпк (Cox & Gómez 2002, как в <code>dynamics.rs</code>).</p></div>
+    </div>
+  </div>
+
+  <div class="card" id="formulas"><div class="tag acc">Формулы: чёрные дыры, струны, браны</div>
+    <p style="margin-top:8px">Формулы переписаны своим LaTeX по первоисточникам и открытым лекциям (ссылки у каждой). У каждой — статус и ответ на вопрос, может ли её уже скомпилировать мост LaTeX → Rust (<code>crates/math_tex</code>). Строки струн и бран — гипотезы: экспериментально теория струн не проверена.</p>
+    <div class="ctl" role="group" aria-label="Фильтр по статусу" style="margin-top:10px">
+      <span class="seg">
+        <button class="btn" data-f="all" aria-pressed="true">Все</button>
+        <button class="btn" data-f="observed" aria-pressed="false">Установлено наблюдениями</button>
+        <button class="btn" data-f="theory" aria-pressed="false">Теоретический результат</button>
+        <button class="btn" data-f="hypothesis" aria-pressed="false">Гипотеза</button>
+      </span>
+      <button class="btn" id="fRust" aria-pressed="false">Только компилируемые в Rust</button>
+      <span id="fCount" class="muted" style="font-size:13px"></span>
+    </div>
+    <div class="flist" id="fList"><p class="muted" style="margin-top:8px">Загрузка формул…</p></div>
+    <p class="src" style="margin-top:10px" id="fNote"></p>
+  </div>
+
+  <div class="grid">
+    <div class="card"><div class="tag ok">Rust: компилируется сейчас</div>
+      <p style="margin-top:8px">Алгебраические формулы (r<sub>s</sub>, r<sub>ph</sub>, r<sub>isco</sub>, тень, прецессия, T<sub>H</sub>, S<sub>BH</sub>, ℓ<sub>P</sub>, горизонт Керра) проходят <code>latex::parse</code>, проверку единиц СИ <code>dimension::check</code> и <code>latex::generate</code>. Метрики Шварцшильда, Керра и Рейсснера–Нордстрёма проходят <code>metric::generate</code>: из линейного элемента получаются g, ∂g, ∂∂g, а Кристоффель и Риман считаются численно.</p>
+      <p style="margin-top:8px">Обходы для парсера: ħ записана через h = 2πħ, α′ — как <code>\alpha_s</code>, Σ и Δ в метрике Керра раскрыты.</p>
+    </div>
+    <div class="card"><div class="tag warn">Rust: нужно расширение компилятора</div>
+      <ul class="plain">
+        <li><b>Действия на мировом листе</b> (Намбу–Гото, Поляков, DBI): кратные интегралы d²σ, d<sup>p+1</sup>ξ, <code>\det</code> индуцированной метрики, тензорные индексы с суммированием.</li>
+        <li><b>Неравенства</b> (голографическая граница) — нужен тип «ограничение», а не присваивание.</li>
+        <li><b>\ln, \hbar, штрих α′, символьные степени</b> (p+1)/2 — сейчас показатель только целое число.</li>
+        <li><b>Функционалы</b> Z[φ] и граничные условия (AdS/CFT) — вне задачи компилятора ядер.</li>
+      </ul>
+      <p style="margin-top:8px">Как добавить в каталог: скопировать <code>docs/galaxy-data/equations/*.tex</code> в <code>assets/equations/blackhole/</code> и <code>assets/metrics/</code> и дописать записи из <code>docs/galaxy-data/catalog-proposal.json</code> в <code>catalog.json</code>, затем <code>cargo test -p math_physics</code>. Тест для Керра: R<sub>ab</sub> = 0 численно и инвариант Кречмана при a = 0 равен 48k²/r⁶.</p>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card"><div class="tag ok">Рассчитано</div>
+      <ul class="plain">
+        <li><b>Лучи у чёрной дыры.</b> Уравнение u″ + u = 3Mu² решается для каждого пикселя в метрике Шварцшильда. Тень, кольцо фотонов, вторичное изображение диска снизу и искажение неба получаются из этого уравнения, а не рисуются.</li>
+        <li><b>Цвет и яркость диска по g.</b> Гравитационное красное смещение и эффект Доплера для кеплеровского вращения, яркость I ∝ g⁴, профиль потока Шакуры–Сюняева с нулевым моментом сил на ISCO.</li>
+        <li><b>Контур тени Керра</b> по формулам Бардина (1973) для спина a и угла наклона камеры. Числа тени, горизонта и ISCO в таблице.</li>
+        <li><b>Орбита S2</b> по элементам GRAVITY 2020; поворот перицентра Δφ = 6πGM/(c²a(1−e²)) за оборот.</li>
+        <li><b>Путь Солнца</b> за ±250 млн лет: схема «толчок–сдвиг–толчок» с шагом 0,05 млн лет в потенциале <code>dynamics.rs</code> (фон + 4 рукава + бар), начальные условия Astropy v4.0.</li>
+        <li><b>Кривая вращения</b> из того же потенциала.</li>
+      </ul>
+    </div>
+    <div class="card"><div class="tag warn">Стилизация и упрощения</div>
+      <ul class="plain">
+        <li><b>Тонкий диск — учебная модель.</b> У Sgr A* на самом деле горячий разреженный поток (RIAF), он светится в радио, а не как диск с T ~ 10⁴ K. Плоскость диска условно совпадает с плоскостью Галактики.</li>
+        <li><b>Турбулентность диска и палитра</b> подобраны на глаз. Узор только переносится с кеплеровской Ω(r), МГД не решается.</li>
+        <li><b>Диск и лучи — Шварцшильд.</b> Для Керра рисуется только контур тени; лучи в метрике Керра не трассируются.</li>
+        <li><b>Звёзды Галактики</b> — выборка по плотности (≈ 0,4 млн частиц вместо ~10¹¹ звёзд). Фаза рукавов задана сценарием, она не совпадает с наблюдаемыми рукавами Персея и Стрельца. Пыль просто затемняет и не учитывает порядок по глубине.</li>
+        <li><b>Ядерное скопление и околоядерный диск</b> — схема по порядку величин (r<sub>eff</sub> ≈ 4 пк, кольцо 1,5–4 пк).</li>
+        <li><b>Прецессия S2</b> на экране усилена ползунком, по умолчанию ×20. Ориентация орбиты дана в осях неба (север вверх) без поворота к галактическим осям.</li>
+        <li><b>Масштабы склеены.</b> Каждый слой рисуется в своих единицах (кпк, пк, а. е., M) и плавно сменяется по расстоянию камеры.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card"><div class="tag info">Что нового в наблюдениях чёрных дыр</div>
+    <ul class="plain">
+      <li><b>EHT, M87* (2019).</b> Первый снимок тени: кольцо 42 ± 3 мкс дуги, M ≈ 6,5·10⁹ M☉. В 2021 — поляризация, упорядоченное магнитное поле у горизонта. Данные 2018 года (опубл. 2024) подтвердили, что кольцо устойчиво, а яркое пятно сместилось. <span class="src">ApJL 875, L1; ApJL 910, L12; A&amp;A 681, A79.</span></li>
+      <li><b>EHT, Sgr A* (2022).</b> Кольцо 51,8 ± 2,3 мкс дуги совпадает с тенью Керра для массы по звёздам с точностью ~10%. В 2024 — поляризация: спиральное магнитное поле, похожее на M87*. <span class="src">ApJL 930, L12; ApJL 964, L25.</span></li>
+      <li><b>GRAVITY (VLTI).</b> Гравитационное красное смещение S2 в перицентре 2018 года, прецессия Шварцшильда (2020), масса 4,297·10⁶ M☉ и R₀ = 8,277 кпк (2022), вспышки, обращающиеся около ISCO. <span class="src">A&amp;A 615, L15; 636, L5; 657, L12; 618, L10.</span></li>
+      <li><b>Гравитационные волны.</b> GW150914 (2015) — слияние двух чёрных дыр ~36 и ~29 M☉. GW170817 — слияние нейтронных звёзд вместе с гамма-всплеском. Каталоги GWTC-3 и GWTC-4 содержат сотни событий. GW250114 (2025) — громкий сигнал, по которому проверена теорема Хокинга о площади горизонта. <span class="src">PRL 116, 061102; PRL 119, 161101; PRL 135, 111403.</span></li>
+      <li><b>Пульсарный тайминг.</b> NANOGrav 15 лет (2023) нашёл признаки фона гравитационных волн наногерцевого диапазона, вероятно от двойных сверхмассивных чёрных дыр. <span class="src">ApJL 951, L8.</span></li>
+    </ul>
+    <p class="src" style="margin-top:6px">Список по известным мне публикациям; после 2025 года могут быть более новые результаты.</p>
+  </div>
+
+  <div class="card"><div class="tag warn">Как перенести в Studio на Rust</div>
+    <p style="margin-top:8px">Сейчас <code>solar/galaxy.rs</code> рисует путь Солнца в потенциале <code>dynamics.rs</code>, а у центра Галактики нет чёрной дыры. План — от чистых формул к GPU:</p>
+    <ol class="plan">
+      <li><b>Модуль <code>solar/galaxy/hole.rs</code> с чистыми функциями.</b> r<sub>s</sub>, r₊(a), ISCO по Бардину, радиусы фотонных орбит, критическая кривая тени, T<sub>H</sub>; на входе только M и a.<span class="chk">Проверка: при a = 0 тень круглая, b = √27 M с точностью 10⁻¹², ISCO = 6M; при a → M прямая ISCO → M; T<sub>H</sub>(M☉) = 6,17·10⁻⁸ K.</span></li>
+      <li><b>Трассировка в WGSL на GPU.</b> Тот же интегратор u″ + u = 3Mu² во фрагментном или compute-шейдере через <code>gpu_surface</code>, по пикселю на поток.<span class="chk">Проверка: радиус края тени в пикселях совпадает с b<sub>c</sub>√(1−2M/r₀)/r₀ с точностью до пикселя; одна строка кадра совпадает с эталоном на CPU в f64.</span></li>
+      <li><b>Геодезические Керра.</b> Гамильтонова форма в координатах Керра–Шильда (без особенности на горизонте), интегратор Дорманда–Принса 5(4) с контролем локальной ошибки.<span class="chk">Проверка: дрейф E, L<sub>z</sub> и константы Картера Q меньше 10⁻⁹ на луч; контур тени совпадает с формулой Бардина.</span></li>
+      <li><b>S2 с поправкой 1PN.</b> Ускорение пробной частицы a = −GM/r² [(1 − 4GM/(c²r) + v²/c²) r̂ − 4(r̂·v) v/c²] в интеграторе как <code>nbody.rs</code>.<span class="chk">Проверка: поворот перицентра за оборот 12,1′ ± 1%, лучевая скорость в перицентре 2018,38 отличается от ньютоновской на ≈ 200 км/с, как в GRAVITY 2018/2020.</span></li>
+      <li><b>Sgr A* в потенциале Галактики.</b> Добавить в <code>background</code> точечную массу и ядерное скопление.<span class="chk">Проверка: в пределах радиуса влияния r<sub>h</sub> = GM/σ² ≈ 2–3 пк v<sub>c</sub> ∝ r<sup>−1/2</sup>; путь Солнца меняется меньше чем на 10⁻⁶ кпк за 250 млн лет.</span></li>
+      <li><b>Камера на 10 порядков.</b> Логарифмическое расстояние, начало координат у камеры, слои в своих единицах, как на этой странице.<span class="chk">Проверка: нет дрожания вершин при переходе кпк → r<sub>s</sub>; кадр ≤ 8 мс на трассировке 1080p.</span></li>
+    </ol>
+  </div>
+
+  <details class="quiz"><summary>Проверь себя</summary>
+    <p style="margin-top:8px"><b>Просто.</b> Свет у чёрной дыры летит по кривой, потому что пространство-время искривлено. Луч, прошедший ближе 3√3 M ≈ 5,2 M от центра, падает внутрь — на небе остаётся тёмный круг, тень. Он больше самого горизонта в 2,6 раза.</p>
+    <p style="margin-top:8px"><b>Пример.</b> Для Sgr A* GM/c² ≈ 6,3 млн км, на расстоянии 8,3 кпк это 5,1 мкс дуги; тень 2√27 × 5,1 ≈ 53 мкс дуги. EHT измерил кольцо 51,8 ± 2,3 мкс дуги.</p>
+    <p style="margin-top:8px"><b>Граница.</b> Формула тени — для покоящейся чёрной дыры без спина. Спин меняет диаметр тени не больше чем на ~7% и сдвигает её центр до ~2M при виде с ребра: по одному снимку EHT спин пока не определить. Вещество вокруг (RIAF) светится иначе, чем тонкий диск здесь.</p>
+    <p style="margin-top:8px"><b>Вопрос:</b> почему приближающаяся сторона диска ярче? <b>Ответ:</b> яркость меняется как g⁴, а у приближающейся стороны g &gt; 1 из-за эффекта Доплера.</p>
+  </details>
+  <p class="muted" style="font-size:13px">Модель Галактики: Gala MilkyWayPotential v1, Cox &amp; Gómez 2002, Monari et al. (бар) — через <code>crates/harness_ide/src/solar/dynamics.rs</code>. three.js 0.160, KaTeX 0.16.11.</p>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js"></script>
+<script type="module" src="galaxy.js?v=7"></script>
+</body>
+</html>

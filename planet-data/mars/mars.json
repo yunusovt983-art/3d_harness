@@ -1,0 +1,81 @@
+{
+  "id": "mars",
+  "name": "Марс",
+  "radius_km": 3389.5,
+  "equatorial_km": 3396.19,
+  "j2": 0.0019605,
+  "gm_km3_s2": 42828.37362,
+  "iau_2009": {
+    "ra0": 317.68143,
+    "ra1": -0.1061,
+    "dec0": 52.8865,
+    "dec1": -0.0609,
+    "w0": 176.63,
+    "w1": 350.89198226
+  },
+  "sol_s": 88775.244,
+  "obliquity_deg": 25.19,
+  "moons": [
+    {
+      "name": "Фобос",
+      "body": 10,
+      "satellites_rs_period_d": 0.3187,
+      "jpl_period_d": 0.31891,
+      "a_km": 9376,
+      "radii_km": [
+        13.0,
+        11.4,
+        9.1
+      ]
+    },
+    {
+      "name": "Деймос",
+      "body": 11,
+      "satellites_rs_period_d": 1.2625,
+      "jpl_period_d": 1.26244,
+      "a_km": 23463,
+      "radii_km": [
+        7.8,
+        6.0,
+        5.1
+      ]
+    }
+  ],
+  "dust": {
+    "note": "Порядок величин по Pathfinder/MER (Tomasko et al. 1999; Lemmon et al. 2004): эффективный радиус частиц ~1,5 мкм, оптическая толщина в ясный сезон 0,3–0,6, экстинкция почти серая. Значения ω и g по каналам подобраны в этих пределах, это не подгонка к снимкам.",
+    "lambda_nm": [
+      650,
+      550,
+      450
+    ],
+    "tau_ratio": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "omega": [
+      0.97,
+      0.92,
+      0.74
+    ],
+    "g": [
+      0.62,
+      0.67,
+      0.75
+    ],
+    "tau": 0.5,
+    "rayleigh_tau_550": 0.0024,
+    "scale_height_km": 11.1
+  },
+  "leo_km": 300,
+  "lmo_km": 300,
+  "earth_radius_km": 6378.1366,
+  "gm_earth_km3_s2": 398600.435507,
+  "sources": {
+    "gm_j2": "JPL DE440 / SSD, как в crates/harness_ide/src/solar/nbody.rs (SHAPE, GM)",
+    "rotation": "IAU WGCCRE 2009 (Archinal et al. 2011)",
+    "moons": "Периоды — crates/harness_ide/src/solar/satellites.rs (JPL mean elements); размеры — NASA NSSDC",
+    "calendar": "Piqueux et al. 2015: Mars Year 38 начался 12.11.2024 (Ls = 0)",
+    "texture": "Solar System Scope, CC BY 4.0 (crates/harness_ide/assets/solar/3.jpg)"
+  }
+}

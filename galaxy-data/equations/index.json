@@ -1,0 +1,668 @@
+{
+ "version": 1,
+ "equations": [
+  {
+   "id": "schwarzschild_radius",
+   "group": "bh",
+   "title": "Радиус Шварцшильда",
+   "kind": "equation",
+   "display": "r_s=\\frac{2GM}{c^2}",
+   "status": "observed",
+   "note": "Размер горизонта проверяется косвенно: тень EHT, орбита S2. Для Sgr A* r_s ≈ 1,27·10⁷ км.",
+   "tex": "schwarzschild_radius.tex",
+   "sources": [
+    {
+     "title": "K. Schwarzschild, Sitzungsber. Preuss. Akad. Wiss. (1916) 189",
+     "url": "https://arxiv.org/abs/physics/9905030"
+    },
+    {
+     "title": "W. Seago, General Relativity notes (Edinburgh), LaTeX/university-physics-notes/year-4/General-Relativity/gr.tex",
+     "url": "https://github.com/WilloughbySeago/Uni-Notes"
+    }
+   ],
+   "si": {
+    "r_s": "m",
+    "G": "m^3/(kg s^2)",
+    "M": "kg",
+    "c": "m/s"
+   },
+   "compile": {
+    "ok": true,
+    "detail": "scalar: 2 lines of Rust, units checked"
+   },
+   "source_tex": "r_s = \\frac{2 G M}{c^2}",
+   "catalog": {
+    "rust": "math_physics::blackhole::gravitational_radius",
+    "source": "ЛЛ II (100,13), стр. 383"
+   }
+  },
+  {
+   "id": "schwarzschild_metric",
+   "group": "bh",
+   "title": "Метрика Шварцшильда",
+   "kind": "metric",
+   "display": "ds^2=-\\Big(1-\\frac{r_s}{r}\\Big)c^2dt^2+\\frac{dr^2}{1-r_s/r}+r^2d\\Omega^2",
+   "status": "observed",
+   "note": "Слабое поле: прецессия Меркурия и S2, отклонение света, задержка Шапиро. Уже есть в каталоге: metrics/schwarzschild.tex (k = GM/c², G = c = 1).",
+   "tex": "schwarzschild_metric.tex",
+   "sources": [
+    {
+     "title": "W. Seago, General Relativity notes (Edinburgh), LaTeX/university-physics-notes/year-4/General-Relativity/gr.tex",
+     "url": "https://github.com/WilloughbySeago/Uni-Notes"
+    },
+    {
+     "title": "S. Carroll, Lecture Notes on General Relativity, gr-qc/9712019",
+     "url": "https://arxiv.org/abs/gr-qc/9712019"
+    }
+   ],
+   "si": null,
+   "compile": {
+    "ok": true,
+    "detail": "metric: 54 lines of Rust"
+   },
+   "source_tex": "ds^2 = -(1 - \\frac{2k}{r})\\,dt^2 + \\frac{dr^2}{1 - \\frac{2k}{r}} + r^2\\,d\\theta^2 + r^2\\sin^2\\theta\\,d\\phi^2",
+   "catalog": {
+    "rust": "math_physics::connection::schwarzschild",
+    "source": "ЛЛ II (100,14)"
+   }
+  },
+  {
+   "id": "kerr_metric",
+   "group": "bh",
+   "title": "Метрика Керра (Бойер–Линдквист)",
+   "kind": "metric",
+   "display": "ds^2=-\\Big(1-\\tfrac{2Mr}{\\Sigma}\\Big)dt^2-\\tfrac{4Mar\\sin^2\\theta}{\\Sigma}dt\\,d\\phi+\\tfrac{\\Sigma}{\\Delta}dr^2+\\Sigma d\\theta^2+\\Big(r^2+a^2+\\tfrac{2Ma^2r\\sin^2\\theta}{\\Sigma}\\Big)\\sin^2\\theta\\,d\\phi^2",
+   "status": "theory",
+   "note": "Точное решение уравнений Эйнштейна. Наблюдения (EHT, звон LIGO/Virgo) с ним согласуются, но метрика Керра для конкретной дыры пока не измерена.",
+   "tex": "kerr_metric.tex",
+   "sources": [
+    {
+     "title": "R. P. Kerr, Phys. Rev. Lett. 11, 237 (1963)",
+     "url": "https://doi.org/10.1103/PhysRevLett.11.237"
+    },
+    {
+     "title": "R. H. Boyer, R. W. Lindquist, J. Math. Phys. 8, 265 (1967)",
+     "url": "https://doi.org/10.1063/1.1705193"
+    },
+    {
+     "title": "W. Seago, General Relativity notes (Edinburgh), LaTeX/university-physics-notes/year-4/General-Relativity/gr.tex",
+     "url": "https://github.com/WilloughbySeago/Uni-Notes"
+    }
+   ],
+   "si": null,
+   "compile": {
+    "ok": true,
+    "detail": "metric: 71 lines of Rust"
+   },
+   "source_tex": "ds^2 = -(1 - \\frac{2 k r}{r^2 + a^2\\cos^2\\theta})\\,dt^2 - \\frac{4 k a r \\sin^2\\theta}{r^2 + a^2\\cos^2\\theta}\\,dt\\,d\\phi + \\frac{r^2 + a^2\\cos^2\\theta}{r^2 - 2 k r + a^2}\\,dr^2 + (r^2 + a^2\\cos^2\\theta)\\,d\\theta^2 + (r^2 + a^2 + \\frac{2 k a^2 r \\sin^2\\theta}{r^2 + a^2\\cos^2\\theta})\\sin^2\\theta\\,d\\phi^2",
+   "catalog": {
+    "rust": "math_physics::connection::kerr",
+    "source": "ЛЛ II (104,2), стр. 411"
+   }
+  },
+  {
+   "id": "kerr_horizon",
+   "group": "bh",
+   "title": "Горизонт Керра",
+   "kind": "equation",
+   "display": "r_\\pm=M\\pm\\sqrt{M^2-a^2},\\quad a=\\frac{J}{Mc}",
+   "status": "theory",
+   "note": "k = GM/c², a = J/(Mc) в метрах.",
+   "tex": "kerr_horizon.tex",
+   "sources": [
+    {
+     "title": "S. Carroll, Lecture Notes on General Relativity, gr-qc/9712019",
+     "url": "https://arxiv.org/abs/gr-qc/9712019"
+    }
+   ],
+   "si": {
+    "r_p": "m",
+    "k": "m",
+    "a": "m"
+   },
+   "compile": {
+    "ok": true,
+    "detail": "scalar: 2 lines of Rust, units checked"
+   },
+   "source_tex": "r_p = k + \\sqrt{k^2 - a^2}",
+   "catalog": {
+    "rust": "math_physics::blackhole::kerr_horizon",
+    "source": "ЛЛ II (104,9), стр. 412"
+   }
+  },
+  {
+   "id": "reissner_nordstrom_metric",
+   "group": "bh",
+   "title": "Метрика Рейсснера–Нордстрёма",
+   "kind": "metric",
+   "display": "ds^2=-f\\,c^2dt^2+\\frac{dr^2}{f}+r^2d\\Omega^2,\\quad f=1-\\frac{r_s}{r}+\\frac{r_Q^2}{r^2}",
+   "status": "theory",
+   "note": "Заряженная дыра. Астрофизические дыры почти нейтральны, поэтому наблюдениями не проверена.",
+   "tex": "reissner_nordstrom_metric.tex",
+   "sources": [
+    {
+     "title": "H. Reissner, Ann. Phys. 355, 106 (1916); G. Nordström, Proc. KNAW 20, 1238 (1918)",
+     "url": "https://doi.org/10.1002/andp.19163550905"
+    },
+    {
+     "title": "W. Seago, General Relativity notes (Edinburgh), LaTeX/university-physics-notes/year-4/General-Relativity/gr.tex",
+     "url": "https://github.com/WilloughbySeago/Uni-Notes"
+    }
+   ],
+   "si": null,
+   "compile": {
+    "ok": true,
+    "detail": "metric: 54 lines of Rust"
+   },
+   "source_tex": "ds^2 = -(1 - \\frac{2k}{r} + \\frac{q^2}{r^2})\\,dt^2 + \\frac{dr^2}{1 - \\frac{2k}{r} + \\frac{q^2}{r^2}} + r^2\\,d\\theta^2 + r^2\\sin^2\\theta\\,d\\phi^2",
+   "catalog": {
+    "rust": "math_physics::connection::reissner_nordstrom",
+    "source": "Seago, gr.tex"
+   }
+  },
+  {
+   "id": "charge_radius",
+   "group": "bh",
+   "title": "Зарядовый радиус r_Q",
+   "kind": "equation",
+   "display": "r_Q^2=\\frac{GQ^2}{4\\pi\\varepsilon_0c^4}",
+   "status": "theory",
+   "note": "В gr.tex Сиго (строка 4705) в формуле α для Шварцшильда опечатка «1 0 \\frac{2GM}{c^2}» вместо «1 − r_s/r»; r_Q записан верно.",
+   "tex": "charge_radius.tex",
+   "sources": [
+    {
+     "title": "W. Seago, General Relativity notes (Edinburgh), LaTeX/university-physics-notes/year-4/General-Relativity/gr.tex",
+     "url": "https://github.com/WilloughbySeago/Uni-Notes"
+    }
+   ],
+   "si": {
+    "r_Q": "m",
+    "G": "m^3/(kg s^2)",
+    "Q": "A s",
+    "epsilon": "A^2 s^4/(kg m^3)",
+    "epsilon_0": "A^2 s^4/(kg m^3)",
+    "c": "m/s"
+   },
+   "compile": {
+    "ok": true,
+    "detail": "scalar: 2 lines of Rust, units checked"
+   },
+   "source_tex": "r_Q = \\sqrt{\\frac{G Q^2}{4 \\pi \\epsilon_0 c^4}}"
+  },
+  {
+   "id": "photon_sphere",
+   "group": "bh",
+   "title": "Фотонная сфера",
+   "kind": "equation",
+   "display": "r_{ph}=\\frac{3GM}{c^2}=1{,}5\\,r_s",
+   "status": "theory",
+   "note": "Кольцо фотонов EHT связано с ней, но само кольцо — изображение, а не сфера.",
+   "tex": "photon_sphere.tex",
+   "sources": [
+    {
+     "title": "W. Seago, General Relativity notes (Edinburgh), LaTeX/university-physics-notes/year-4/General-Relativity/gr.tex",
+     "url": "https://github.com/WilloughbySeago/Uni-Notes"
+    }
+   ],
+   "si": {
+    "r_ph": "m",
+    "G": "m^3/(kg s^2)",
+    "M": "kg",
+    "c": "m/s"
+   },
+   "compile": {
+    "ok": true,
+    "detail": "scalar: 2 lines of Rust, units checked"
+   },
+   "source_tex": "r_{ph} = \\frac{3 G M}{c^2}",
+   "catalog": {
+    "rust": "math_physics::blackhole::photon_orbit",
+    "source": "ЛЛ II § 102, задача 1, стр. 400"
+   }
+  },
+  {
+   "id": "shadow_angle",
+   "group": "bh",
+   "title": "Угловой диаметр тени",
+   "kind": "equation",
+   "display": "\\theta_{sh}=\\frac{2\\sqrt{27}\\,GM}{c^2D}",
+   "status": "observed",
+   "note": "EHT: M87* 42 ± 3 мкс дуги (2019), Sgr A* 51,8 ± 2,3 мкс дуги (2022). Формула — для Шварцшильда; спин меняет диаметр ≲ 7%.",
+   "tex": "shadow_angle.tex",
+   "sources": [
+    {
+     "title": "EHT Collaboration, ApJL 930, L12 (2022)",
+     "url": "https://doi.org/10.3847/2041-8213/ac6674"
+    },
+    {
+     "title": "J. M. Bardeen, Black Holes (Les Houches 1972), p. 215",
+     "url": "https://ui.adsabs.harvard.edu/abs/1973blho.conf..215B"
+    }
+   ],
+   "si": {
+    "theta_s": "1",
+    "G": "m^3/(kg s^2)",
+    "M": "kg",
+    "c": "m/s",
+    "D": "m"
+   },
+   "compile": {
+    "ok": true,
+    "detail": "scalar: 2 lines of Rust, units checked"
+   },
+   "source_tex": "\\theta_s = \\frac{2 \\sqrt{27} G M}{c^2 D}",
+   "catalog": {
+    "rust": "math_physics::blackhole::shadow_angle",
+    "source": "ЛЛ II § 102, задача 2б, стр. 401 (угол 2ρ/D выведен)"
+   }
+  },
+  {
+   "id": "isco",
+   "group": "bh",
+   "title": "ISCO, Шварцшильд",
+   "kind": "equation",
+   "display": "r_{isco}=\\frac{6GM}{c^2}=3r_s;\\quad \\text{Керр: }M\\big(3+Z_2\\mp\\sqrt{(3-Z_1)(3+Z_1+2Z_2)}\\big)",
+   "status": "theory",
+   "note": "Косвенно: края рентгеновских спектров, вспышки Sgr A* у GRAVITY. Прямого измерения нет.",
+   "tex": "isco.tex",
+   "sources": [
+    {
+     "title": "W. Seago, General Relativity notes (Edinburgh), LaTeX/university-physics-notes/year-4/General-Relativity/gr.tex",
+     "url": "https://github.com/WilloughbySeago/Uni-Notes"
+    },
+    {
+     "title": "J. M. Bardeen, W. H. Press, S. A. Teukolsky, ApJ 178, 347 (1972)",
+     "url": "https://doi.org/10.1086/151796"
+    }
+   ],
+   "si": {
+    "r_isco": "m",
+    "G": "m^3/(kg s^2)",
+    "M": "kg",
+    "c": "m/s"
+   },
+   "compile": {
+    "ok": true,
+    "detail": "scalar: 2 lines of Rust, units checked"
+   },
+   "source_tex": "r_{isco} = \\frac{6 G M}{c^2}",
+   "catalog": {
+    "rust": "math_physics::blackhole::isco",
+    "source": "ЛЛ II § 102, задача 1, стр. 400"
+   }
+  },
+  {
+   "id": "periapsis_precession",
+   "group": "bh",
+   "title": "Прецессия перицентра",
+   "kind": "equation",
+   "display": "\\Delta\\varphi=\\frac{6\\pi GM}{c^2a(1-e^2)}",
+   "status": "observed",
+   "note": "Меркурий: 43″/век. S2: 12,1′ за оборот, f_SP = 1,10 ± 0,19 (GRAVITY 2020).",
+   "tex": "periapsis_precession.tex",
+   "sources": [
+    {
+     "title": "GRAVITY Collaboration, A&A 636, L5 (2020)",
+     "url": "https://arxiv.org/abs/2004.07187"
+    },
+    {
+     "title": "W. Seago, General Relativity notes (Edinburgh), LaTeX/university-physics-notes/year-4/General-Relativity/gr.tex",
+     "url": "https://github.com/WilloughbySeago/Uni-Notes"
+    }
+   ],
+   "si": {
+    "delta": "1",
+    "G": "m^3/(kg s^2)",
+    "M": "kg",
+    "c": "m/s",
+    "a": "m",
+    "e": "1"
+   },
+   "compile": {
+    "ok": true,
+    "detail": "scalar: 2 lines of Rust, units checked"
+   },
+   "source_tex": "\\delta = \\frac{6 \\pi G M}{c^2 a (1 - e^2)}",
+   "catalog": {
+    "rust": "math_physics::blackhole::perihelion_shift",
+    "source": "ЛЛ II (101,7), стр. 392"
+   }
+  },
+  {
+   "id": "hawking_temperature",
+   "group": "bh",
+   "title": "Температура Хокинга",
+   "kind": "equation",
+   "display": "T_H=\\frac{\\hbar c^3}{8\\pi GMk_B}",
+   "status": "theory",
+   "note": "В .tex записано через h = 2πħ, потому что парсер не знает \\hbar. Для Sgr A* 1,4·10⁻¹⁴ K — не наблюдаемо.",
+   "tex": "hawking_temperature.tex",
+   "sources": [
+    {
+     "title": "S. W. Hawking, Commun. Math. Phys. 43, 199 (1975)",
+     "url": "https://doi.org/10.1007/BF02345020"
+    },
+    {
+     "title": "D. Harlow, Jerusalem Lectures on Black Holes and Quantum Information, arXiv:1409.1231",
+     "url": "https://arxiv.org/abs/1409.1231"
+    }
+   ],
+   "si": {
+    "T_H": "K",
+    "h": "J s",
+    "c": "m/s",
+    "G": "m^3/(kg s^2)",
+    "M": "kg",
+    "k_B": "J/K"
+   },
+   "compile": {
+    "ok": true,
+    "detail": "scalar: 2 lines of Rust, units checked"
+   },
+   "source_tex": "T_H = \\frac{h c^3}{16 \\pi^2 G M k_B}"
+  },
+  {
+   "id": "bekenstein_hawking_entropy",
+   "group": "bh",
+   "title": "Энтропия Бекенштейна–Хокинга",
+   "kind": "equation",
+   "display": "S_{BH}=\\frac{k_Bc^3A}{4G\\hbar}=k_B\\frac{A}{4\\ell_P^2}",
+   "status": "theory",
+   "note": "Сама энтропия не измерена. Теорема Хокинга о росте площади (dA ≥ 0) проверена на GW150914 и GW250114.",
+   "tex": "bekenstein_hawking_entropy.tex",
+   "sources": [
+    {
+     "title": "J. D. Bekenstein, Phys. Rev. D 7, 2333 (1973)",
+     "url": "https://doi.org/10.1103/PhysRevD.7.2333"
+    },
+    {
+     "title": "S. W. Hawking, Commun. Math. Phys. 43, 199 (1975)",
+     "url": "https://doi.org/10.1007/BF02345020"
+    },
+    {
+     "title": "D. Harlow, Jerusalem Lectures on Black Holes and Quantum Information, arXiv:1409.1231",
+     "url": "https://arxiv.org/abs/1409.1231"
+    }
+   ],
+   "si": {
+    "S_BH": "J/K",
+    "k_B": "J/K",
+    "c": "m/s",
+    "A": "m^2",
+    "G": "m^3/(kg s^2)",
+    "h": "J s"
+   },
+   "compile": {
+    "ok": true,
+    "detail": "scalar: 2 lines of Rust, units checked"
+   },
+   "source_tex": "S_{BH} = \\frac{\\pi k_B c^3 A}{2 G h}"
+  },
+  {
+   "id": "planck_length",
+   "group": "holo",
+   "title": "Планковская длина",
+   "kind": "equation",
+   "display": "\\ell_P=\\sqrt{\\frac{G\\hbar}{c^3}}\\approx1{,}6\\cdot10^{-35}\\,\\text{м}",
+   "status": "theory",
+   "note": "Масштаб, где ожидаются эффекты квантовой гравитации.",
+   "tex": "planck_length.tex",
+   "sources": [
+    {
+     "title": "D. Harlow, Jerusalem Lectures on Black Holes and Quantum Information, arXiv:1409.1231",
+     "url": "https://arxiv.org/abs/1409.1231"
+    }
+   ],
+   "si": {
+    "l_P": "m",
+    "G": "m^3/(kg s^2)",
+    "h": "J s",
+    "c": "m/s"
+   },
+   "compile": {
+    "ok": true,
+    "detail": "scalar: 2 lines of Rust, units checked"
+   },
+   "source_tex": "l_P = \\sqrt{\\frac{G h}{2 \\pi c^3}}"
+  },
+  {
+   "id": "holographic_bound",
+   "group": "holo",
+   "title": "Голографическая граница (Саскинд, ’т Хоофт)",
+   "kind": "theory",
+   "display": "S\\le\\frac{k_B\\,A}{4\\,\\ell_P^2}",
+   "status": "hypothesis",
+   "note": "Наибольшая энтропия области ограничена площадью её границы, а не объёмом. Не проверена экспериментом.",
+   "tex": "holographic_bound.tex",
+   "sources": [
+    {
+     "title": "G. ’t Hooft, Dimensional reduction in quantum gravity, gr-qc/9310026",
+     "url": "https://arxiv.org/abs/gr-qc/9310026"
+    },
+    {
+     "title": "L. Susskind, The World as a Hologram, J. Math. Phys. 36, 6377 (1995), hep-th/9409089",
+     "url": "https://arxiv.org/abs/hep-th/9409089"
+    }
+   ],
+   "si": null,
+   "compile": {
+    "ok": false,
+    "detail": "line 1: expected = at \"\\\\le \\\\frac{k_B A}{4 \\\\ell_P^2}\" (bytes 2..30)",
+    "needs": "неравенства (\\le) и \\ell"
+   },
+   "source_tex": "S \\le \\frac{k_B A}{4 \\ell_P^2}"
+  },
+  {
+   "id": "horizon_complementarity",
+   "group": "holo",
+   "title": "Дополнительность горизонта",
+   "kind": "theory",
+   "display": "t_*\\sim\\frac{\\beta}{2\\pi}\\ln S,\\qquad\\beta=\\frac{\\hbar}{k_BT_H}",
+   "status": "hypothesis",
+   "note": "Принцип: внешний и падающий наблюдатели описывают информацию по-разному, но не могут сравнить описания. Формула — время «перемешивания» (Секино–Саскинд), за которое горизонт выдаёт информацию. Гипотеза.",
+   "tex": "horizon_complementarity.tex",
+   "sources": [
+    {
+     "title": "L. Susskind, L. Thorlacius, J. Uglum, Phys. Rev. D 48, 3743 (1993), hep-th/9306069",
+     "url": "https://arxiv.org/abs/hep-th/9306069"
+    },
+    {
+     "title": "Y. Sekino, L. Susskind, JHEP 0810:065 (2008), arXiv:0808.2096",
+     "url": "https://arxiv.org/abs/0808.2096"
+    }
+   ],
+   "si": null,
+   "compile": {
+    "ok": false,
+    "detail": "line 1: invalid index (bytes 0..58)",
+    "needs": "\\ln, \\hbar, индексы со звёздочкой"
+   },
+   "source_tex": "t_* \\sim \\frac{\\hbar}{2\\pi k_B T_H}\\,\\ln\\frac{S_{BH}}{k_B}"
+  },
+  {
+   "id": "nambu_goto",
+   "group": "string",
+   "title": "Действие Намбу–Гото",
+   "kind": "action",
+   "display": "S_{NG}=-T\\!\\int\\! d\\tau\\,d\\sigma\\,\\sqrt{-\\det\\big(\\partial_aX^\\mu\\partial_bX^\\nu\\eta_{\\mu\\nu}\\big)}",
+   "status": "hypothesis",
+   "note": "Площадь мирового листа струны. Теория струн экспериментом не проверена.",
+   "tex": "nambu_goto.tex",
+   "sources": [
+    {
+     "title": "Y. Nambu (1970); T. Goto, Prog. Theor. Phys. 46, 1560 (1971)",
+     "url": "https://doi.org/10.1143/PTP.46.1560"
+    },
+    {
+     "title": "D. Tong, Lectures on String Theory, arXiv:0908.0333",
+     "url": "https://arxiv.org/abs/0908.0333"
+    }
+   ],
+   "si": null,
+   "compile": {
+    "ok": false,
+    "detail": "line 1: expected _ at \"d\\\\tau\\\\mathrm{d}\\\\sigma \\\\sqrt{-\\\\det\\\\big(\\\\partial_a X^\\\\mu \\\\partial_b X^\\\\nu \\\\eta_{\\\\mu\\\\nu}\\\\big)}\" (bytes 0..104)",
+    "needs": "двойной интеграл по мировому листу, \\det, тензорные индексы \\mu\\nu"
+   },
+   "source_tex": "S_{NG} = -T \\int d\\tau\\,d\\sigma\\,\\sqrt{-\\det\\big(\\partial_a X^\\mu\\,\\partial_b X^\\nu\\,\\eta_{\\mu\\nu}\\big)}"
+  },
+  {
+   "id": "polyakov",
+   "group": "string",
+   "title": "Действие Полякова",
+   "kind": "action",
+   "display": "S_P=-\\frac{T}{2}\\!\\int\\! d^2\\sigma\\,\\sqrt{-h}\\,h^{ab}\\partial_aX^\\mu\\partial_bX^\\nu\\eta_{\\mu\\nu}",
+   "status": "hypothesis",
+   "note": "Эквивалентно Намбу–Гото классически, но квадратично по X — удобно квантовать.",
+   "tex": "polyakov.tex",
+   "sources": [
+    {
+     "title": "A. M. Polyakov, Phys. Lett. B 103, 207 (1981)",
+     "url": "https://doi.org/10.1016/0370-2693(81)90743-7"
+    },
+    {
+     "title": "D. Tong, Lectures on String Theory, arXiv:0908.0333",
+     "url": "https://arxiv.org/abs/0908.0333"
+    }
+   ],
+   "si": null,
+   "compile": {
+    "ok": false,
+    "detail": "line 1: expected _ at \"d^2\\\\sigma \\\\sqrt{-h} h^{ab} \\\\partial_a X^\\\\mu \\\\partial_b X^\\\\nu \\\\eta_{\\\\mu\\\\nu}\" (bytes 0..103)",
+    "needs": "интеграл d^2\\sigma, \\sqrt{-h}, h^{ab}, суммирование по индексам"
+   },
+   "source_tex": "S_P = -\\frac{T}{2} \\int d^2\\sigma\\,\\sqrt{-h}\\,h^{ab}\\,\\partial_a X^\\mu\\,\\partial_b X^\\nu\\,\\eta_{\\mu\\nu}"
+  },
+  {
+   "id": "string_tension",
+   "group": "string",
+   "title": "Натяжение струны",
+   "kind": "equation",
+   "display": "T=\\frac{1}{2\\pi\\alpha'}",
+   "status": "hypothesis",
+   "note": "В .tex α′ записан как \\alpha_s: парсер не знает штрих. Единицы ħ = c = 1.",
+   "tex": "string_tension.tex",
+   "sources": [
+    {
+     "title": "D. Tong, Lectures on String Theory, arXiv:0908.0333",
+     "url": "https://arxiv.org/abs/0908.0333"
+    }
+   ],
+   "si": null,
+   "compile": {
+    "ok": true,
+    "detail": "scalar: 2 lines of Rust, units not checked"
+   },
+   "source_tex": "T = \\frac{1}{2 \\pi \\alpha_s}"
+  },
+  {
+   "id": "critical_dimension",
+   "group": "string",
+   "title": "Критическая размерность",
+   "kind": "theory",
+   "display": "D-26=0,\\qquad \\tfrac{3}{2}D-15=0\\ \\Rightarrow\\ D=10",
+   "status": "hypothesis",
+   "note": "Сокращение конформной аномалии (центрального заряда) с духами. Это условие согласованности теории, не измерение.",
+   "tex": "critical_dimension.tex",
+   "sources": [
+    {
+     "title": "C. Lovelace, Phys. Lett. B 34, 500 (1971)",
+     "url": "https://doi.org/10.1016/0370-2693(71)90665-4"
+    },
+    {
+     "title": "D. Tong, Lectures on String Theory, arXiv:0908.0333",
+     "url": "https://arxiv.org/abs/0908.0333"
+    }
+   ],
+   "si": null,
+   "compile": {
+    "ok": false,
+    "detail": "line 1: invalid index (bytes 0..137)",
+    "needs": "не формула-присваивание: условие сокращения аномалии"
+   },
+   "source_tex": "c_{\\text{tot}} = D - 26 = 0\\ \\ (\\text{бозонная}),\\qquad \\tfrac32 D - 15 = 0 \\Rightarrow D = 10\\ \\ (\\text{суперструна})"
+  },
+  {
+   "id": "dbi",
+   "group": "brane",
+   "title": "Действие Дирака–Борна–Инфельда для Dp-браны",
+   "kind": "action",
+   "display": "S_{Dp}=-T_p\\!\\int\\! d^{p+1}\\xi\\,e^{-\\Phi}\\sqrt{-\\det\\big(g_{ab}+B_{ab}+2\\pi\\alpha'F_{ab}\\big)}",
+   "status": "hypothesis",
+   "note": "Обобщение Намбу–Гото на (p+1)-мерный мировой объём браны с калибровочным полем F.",
+   "tex": "dbi.tex",
+   "sources": [
+    {
+     "title": "R. G. Leigh, Mod. Phys. Lett. A 4, 2767 (1989)",
+     "url": "https://doi.org/10.1142/S0217732389003099"
+    },
+    {
+     "title": "D. Tong, Lectures on String Theory, arXiv:0908.0333",
+     "url": "https://arxiv.org/abs/0908.0333"
+    }
+   ],
+   "si": null,
+   "compile": {
+    "ok": false,
+    "detail": "line 1: expected _ at \"d^{p+1}\\\\xi\\\\; e^{-\\\\Phi}\\\\sqrt{-\\\\det\\\\big(g_{ab} + B_{ab} + 2\\\\pi\\\\alpha' F_{ab}\\\\big)}\" (bytes 19..99)",
+    "needs": "интеграл d^{p+1}\\xi, \\det матрицы, e^{-\\Phi}, α′"
+   },
+   "source_tex": "S_{Dp} = -T_p \\int d^{p+1}\\xi\\; e^{-\\Phi}\\sqrt{-\\det\\big(g_{ab} + B_{ab} + 2\\pi\\alpha' F_{ab}\\big)}"
+  },
+  {
+   "id": "brane_tension",
+   "group": "brane",
+   "title": "Натяжение Dp-браны",
+   "kind": "equation",
+   "display": "T_p=\\frac{1}{(2\\pi)^p\\,g_s\\,\\alpha'^{(p+1)/2}}",
+   "status": "hypothesis",
+   "note": "Полчински получил его из RR-заряда D-браны (1995). Единицы ħ = c = 1.",
+   "tex": "brane_tension.tex",
+   "sources": [
+    {
+     "title": "J. Polchinski, Phys. Rev. Lett. 75, 4724 (1995), hep-th/9510017",
+     "url": "https://arxiv.org/abs/hep-th/9510017"
+    },
+    {
+     "title": "D. Tong, Lectures on String Theory, arXiv:0908.0333",
+     "url": "https://arxiv.org/abs/0908.0333"
+    }
+   ],
+   "si": null,
+   "compile": {
+    "ok": false,
+    "detail": "line 1: expected unsigned integer (bytes 0..50)",
+    "needs": "символьный показатель степени (p+1)/2 и α′"
+   },
+   "source_tex": "T_p = \\frac{1}{(2\\pi)^p\\, g_s\\, \\alpha'^{(p+1)/2}}"
+  },
+  {
+   "id": "ads_cft",
+   "group": "brane",
+   "title": "AdS/CFT (соответствие Малдасены)",
+   "kind": "theory",
+   "display": "Z_{\\mathrm{CFT}}[\\phi_0]=Z_{\\mathrm{string}}\\big[\\phi|_{\\partial\\mathrm{AdS}}=\\phi_0\\big],\\quad \\frac{R^4}{\\alpha'^2}=4\\pi g_sN",
+   "status": "hypothesis",
+   "note": "Гипотеза: струны в AdS₅×S⁵ эквивалентны 𝒩 = 4 теории Янга–Миллса на границе. Много проверок внутри теории, экспериментальных нет.",
+   "tex": "ads_cft.tex",
+   "sources": [
+    {
+     "title": "J. Maldacena, Adv. Theor. Math. Phys. 2, 231 (1998), hep-th/9711200",
+     "url": "https://arxiv.org/abs/hep-th/9711200"
+    },
+    {
+     "title": "S. Gubser, I. Klebanov, A. Polyakov, hep-th/9802109; E. Witten, hep-th/9802150",
+     "url": "https://arxiv.org/abs/hep-th/9802150"
+    }
+   ],
+   "si": null,
+   "compile": {
+    "ok": false,
+    "detail": "line 1: invalid index (bytes 0..139)",
+    "needs": "функционалы Z[φ], граничные условия, α′"
+   },
+   "source_tex": "Z_{\\mathrm{CFT}}[\\phi_0] = Z_{\\mathrm{string}}\\big[\\phi\\big|_{\\partial\\mathrm{AdS}} = \\phi_0\\big],\\qquad \\frac{R^4}{\\alpha'^2} = 4\\pi g_s N"
+  }
+ ],
+ "compile_note": "Флаг «Rust» проверен 18.12.2026 зондом на math_tex рабочего дерева. С 19.12.2026 девять формул входят в каталог crates/math_physics (книга ЛЛ II): у них указана функция Rust и страница; они проверены тестами tests/blackhole.rs и tests/connection.rs. Хокинг, энтропия и планковская длина компилируются, но в каталог не вошли: в библиотеке нет книги-источника."
+}

@@ -1,0 +1,31 @@
+{
+ "source": "GM, J2, R_eq, ось (NAIF pck00011): crates/harness_ide/src/solar/nbody.rs; периоды спутников: crates/harness_ide/src/solar/satellites.rs (JPL mean elements); a, i, радиусы спутников: JPL SSD (sats/elem, sats/phys_par); кольца: French et al. 1991 (Icarus 92), Showalter & Lissauer 2006 (ν, μ); период вращения 17,24 ч: Voyager 2 (Desch 1986)",
+ "GM_km3s2": 5793951.3,
+ "GM_moons_km3s2": [83.5, 85.1, 226.9, 205.3, 4.3],
+ "R_eq_km": 25559,
+ "J2": 0.00334129,
+ "pole_ra": 257.311,
+ "pole_dec": -15.175,
+ "rot_period_h": -17.24,
+ "moons": [
+  {"name": "Миранда", "period_d": 1.413479, "a_km": 129900, "i_deg": 4.34, "r_km": 235.8, "color": "#afacb5"},
+  {"name": "Ариэль", "period_d": 2.520379, "a_km": 190900, "i_deg": 0.04, "r_km": 578.9, "color": "#d3cec2"},
+  {"name": "Умбриэль", "period_d": 4.144177, "a_km": 266000, "i_deg": 0.13, "r_km": 584.7, "color": "#877e77"},
+  {"name": "Титания", "period_d": 8.705869, "a_km": 436300, "i_deg": 0.08, "r_km": 788.9, "color": "#baafa5"},
+  {"name": "Оберон", "period_d": 13.463237, "a_km": 583500, "i_deg": 0.07, "r_km": 761.4, "color": "#bfa996"}
+ ],
+ "rings": [
+  {"name": "6", "r_km": 41837, "w_km": 1.5},
+  {"name": "5", "r_km": 42235, "w_km": 2},
+  {"name": "4", "r_km": 42571, "w_km": 2},
+  {"name": "α", "r_km": 44718, "w_km": 7},
+  {"name": "β", "r_km": 45661, "w_km": 8},
+  {"name": "η", "r_km": 47176, "w_km": 1.6},
+  {"name": "γ", "r_km": 47627, "w_km": 2},
+  {"name": "δ", "r_km": 48300, "w_km": 5},
+  {"name": "λ", "r_km": 50024, "w_km": 2},
+  {"name": "ε", "r_km": 51149, "w_km": 58},
+  {"name": "ν", "r_km": 67300, "w_km": 3800, "dust": true},
+  {"name": "μ", "r_km": 97700, "w_km": 17000, "dust": true}
+ ]
+}

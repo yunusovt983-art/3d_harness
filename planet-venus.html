@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Венера: облака, суперротация и парник</title>
+<meta name="claude:search" content="Интерактивная 3D-модель Венеры: облачный шар из серной кислоты с шейдером рассеяния, ретроградное вращение планеты за 243 суток и суперротация облаков за 4 суток. Режим «под облаками» показывает рельеф по альтиметрии и радарную мозаику Magellan с нагорьями Иштар, Афродиты, Бета и Маат в оранжевом рассеянном свете. Калькулятор парникового эффекта: радиационный баланс, адиабата и давление 92 бар сверены с профилем VIRA. Уравнения в KaTeX.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+<style>
+:root{
+  --bg:#141317; --surface:#1e1d23; --ink:#ece9f1; --muted:#a8a4b3; --line:#34313d;
+  --accent:#e76624; --cool:#338ced; --hot:#ffb35c;
+  --body:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+  color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body);overflow-x:clip}
+a{color:var(--hot)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+header{padding:16px 0 8px}
+.h3d-home{display:inline-block;margin:0 0 6px;font:500 13px/1.3 var(--body);color:#fff;text-decoration:none;background:#16131cc8;border:1px solid #ffffff3a;border-radius:8px;padding:4px 10px}
+h1{font:600 clamp(30px,4.6vw,48px)/1.05 var(--body);margin:6px 0 8px}
+h2{font:600 26px/1.15 var(--body);margin:0 0 10px}
+h3{font:600 17px/1.3 var(--body);margin:0 0 6px}
+.lead{color:var(--muted);max-width:70ch;margin:0}
+.stage{position:relative;height:min(68vh,720px);min-height:420px;background:#000;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.ctl{position:absolute;left:12px;top:12px;width:290px;max-height:calc(100% - 24px);overflow:auto;padding:12px;background:rgba(20,19,26,.8);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:12px;font-size:14px}
+.ctl b{display:block;color:var(--muted);font-weight:500;font-size:13px;margin:8px 0 4px}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+button{font:500 14px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-height:40px;cursor:pointer}
+button[aria-pressed="true"]{border-color:var(--hot);color:var(--hot)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--hot);min-height:28px}
+.v{font:13px var(--mono);color:var(--muted)}
+.hud{position:absolute;right:12px;top:12px;font:13px/1.5 var(--mono);color:#d8d4e2;text-align:right;text-shadow:0 1px 3px #000;pointer-events:none;white-space:pre}
+.scale{position:absolute;right:12px;bottom:12px;width:220px;font:12px var(--mono);color:var(--muted);pointer-events:none}
+.note{position:absolute;right:12px;bottom:12px;text-align:right;font-size:13px;color:var(--muted);max-width:520px;text-shadow:0 1px 3px #000;pointer-events:none}
+section{padding:34px 0;border-bottom:1px solid var(--line)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin-top:18px}
+.fig{background:var(--surface);border-radius:10px;padding:14px}
+.fig strong{display:block;font:600 30px/1.1 var(--body);color:var(--hot)}
+.fig span{color:var(--muted);font-size:14px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:22px}
+.chart{background:var(--surface);border-radius:10px;padding:14px;position:relative}
+.chart svg{width:100%;height:240px;display:block}
+.chart p{color:var(--muted);font-size:14px;margin:6px 0 0}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:2px 0 6px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.tip{position:absolute;pointer-events:none;background:#0d0c10ee;border:1px solid var(--line);border-radius:6px;padding:5px 8px;font:12px/1.4 var(--mono);color:var(--ink);white-space:nowrap;display:none;z-index:2}
+.eqs{display:grid;gap:14px}
+.eq{background:var(--surface);border-radius:10px;padding:14px 16px}
+.eq .k{overflow-x:auto;padding:4px 0}
+.eq p{margin:4px 0 0;color:var(--muted);font-size:15px}
+.tag{display:inline-block;font:500 12px var(--body);padding:2px 8px;border-radius:999px;margin-right:6px}
+.calc{background:#1f3a2c;color:#8fe0b0}.styl{background:#3a2a1f;color:#ffc08a}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:500}
+ol li{margin:0 0 10px}
+ol li em{color:var(--muted);font-style:normal}
+footer{padding:24px 0 40px;color:var(--muted);font-size:14px}
+@media(max-width:700px){.ctl{position:static;width:auto;max-height:none;border-radius:0;border-width:1px 0 0}.stage{height:auto;min-height:0}#gl{position:relative;height:56vh}.hud{font-size:12px}.scale,.note{display:none}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lab{position:absolute;transform:translate(-50%,-120%);font:600 13px var(--body);color:#fff;text-shadow:0 0 4px #000,0 0 10px #000;white-space:nowrap}
+.lab::after{content:"";position:absolute;left:50%;top:100%;width:6px;height:6px;margin:2px 0 0 -3px;border-radius:50%;background:var(--hot)}
+.calcbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin:14px 0}
+.calcbox label{display:block;background:var(--surface);border-radius:10px;padding:12px 14px;font-size:14px;color:var(--muted)}
+.calcbox label b{display:flex;justify-content:space-between;color:var(--ink);font-weight:500}
+.chart svg.tall{height:320px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="h3d-home" href="project-overview.html" target="_top">← Harness 3D</a>
+  <h1>Венера: печь под облаками</h1>
+  <p class="lead">Планета вращается назад, один оборот за 243 земных суток. Облака серной кислоты обгоняют поверхность в 60 раз и облетают планету за 4 суток. Под ними 92 бара углекислого газа и 737 K. Здесь эти числа выводятся из радиационного баланса, адиабаты и гидростатики и сверяются с профилем VIRA.</p>
+</header>
+</div>
+
+<div class="stage" id="stage">
+  <canvas id="gl" aria-label="3D-сцена: Венера, облака и рельеф"></canvas>
+  <div id="labels"></div>
+  <div class="ctl" id="ctl">
+    <b>Вид</b>
+    <div class="row">
+      <button id="vSpace" aria-pressed="true">Из космоса</button>
+      <button id="vUnder" aria-pressed="false">Под облаками</button>
+    </div>
+    <b>Слои</b>
+    <div class="row">
+      <button id="lClouds" aria-pressed="true">Облака</button>
+      <button id="lHaze" aria-pressed="true">Рассеяние</button>
+    </div>
+    <b>Скорость: <span class="v" id="spdOut"></span></b>
+    <input type="range" id="spd" min="0" max="4" step="0.05" value="0.5" aria-label="Скорость времени, земных суток в секунду">
+    <b>Рельеф, усиление: <span class="v" id="exOut"></span></b>
+    <input type="range" id="ex" min="1" max="60" step="1" value="25" aria-label="Вертикальное усиление рельефа">
+    <b>Радар FMAP 75 м: подлететь</b>
+    <div class="row">
+      <button id="gMaxwell">Максвелл</button>
+      <button id="gCleo">Клеопатра</button>
+      <button id="gMaat">Маат</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button id="play" aria-pressed="true">Пауза</button>
+    </div>
+    <p class="v" style="margin:8px 0 0">Планета и облака вращаются по часовой стрелке, если смотреть с севера эклиптики. Солнце встаёт на западе.</p>
+  </div>
+  <div class="hud" id="hud"></div>
+  <div class="note" id="note">Облака: текстура Solar System Scope, вращение за 4 суток. Свечение у края — однократное рассеяние в дымке над облаками.</div>
+</div>
+
+<div class="wrap">
+<section>
+  <h2>Ключевые числа</h2>
+  <p class="lead">Рассчитаны на странице. Рядом в скобках — измерения или справочное значение для сверки.</p>
+  <div class="figs" id="figs"></div>
+</section>
+
+<section>
+  <h2>Откуда 737 K</h2>
+  <p class="lead">Венера отражает 76% света и поглощает меньше Земли. Без атмосферы она была бы холоднее: 229 K. В тепловом диапазоне планета излучает с высоты около 66 км, верхней кромки облаков. Ниже атмосфера перемешивается конвекцией, и температура растёт по адиабате на g/c<sub>p</sub> ≈ 7,7 K на километр. Поэтому у поверхности на 66 × 7,7 ≈ 510 K теплее. Двигайте параметры.</p>
+  <div class="calcbox">
+    <label for="cA"><b>Альбедо Бонда A <span class="v" id="cAo"></span></b><input type="range" id="cA" min="0.3" max="0.9" step="0.01" value="0.76"></label>
+    <label for="cZ"><b>Высота излучения z<sub>e</sub>, км <span class="v" id="cZo"></span></b><input type="range" id="cZ" min="20" max="80" step="1" value="66"></label>
+    <label for="cC"><b>Теплоёмкость c<sub>p</sub>, Дж/(кг·K) <span class="v" id="cCo"></span></b><input type="range" id="cC" min="800" max="1300" step="10" value="1150"></label>
+  </div>
+  <div class="figs" id="green"></div>
+  <div class="cols" style="margin-top:20px">
+    <div class="chart" id="cT">
+      <h3>Температура по высоте</h3>
+      <div class="legend"><span><i style="background:var(--accent)"></i>VIRA, измерения зондов</span><span><i style="background:var(--cool)"></i>Модель: адиабата до z<sub>e</sub>, выше T<sub>e</sub></span></div>
+      <svg class="tall" role="img" aria-label="Профиль температуры атмосферы Венеры"></svg>
+      <p>По горизонтали K, по вертикали км. Выше 60 км реальная атмосфера холоднее простой модели: там важен перенос излучения в CO₂.</p>
+    </div>
+    <div class="chart" id="cP">
+      <h3>Давление по высоте, бар (лог. шкала)</h3>
+      <div class="legend"><span><i style="background:var(--accent)"></i>VIRA, p = ρRT/μ</span><span><i style="background:var(--cool)"></i>Гидростатика от p<sub>s</sub> = Mg/4πR² по T(z) VIRA</span></div>
+      <svg class="tall" role="img" aria-label="Профиль давления атмосферы Венеры"></svg>
+      <p>По вертикали км. <span id="pNote"></span></p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Уравнения</h2>
+  <div class="eqs" id="eqs"></div>
+</section>
+
+<section>
+  <h2>Что рассчитано, а что стилизация</h2>
+  <table>
+    <thead><tr><th>Элемент</th><th>Статус</th><th>Как</th></tr></thead>
+    <tbody>
+      <tr><td>Вращение 243 сут назад, солнечные сутки 117 сут</td><td><span class="tag calc">рассчитано</span></td><td>Сидерические периоды вращения и обращения, положение Солнца в сцене меняется по орбите.</td></tr>
+      <tr><td>Суперротация облаков</td><td><span class="tag calc">рассчитано</span></td><td>Период 4 сут задан по наблюдениям, скорость ветра 111 м/с выведена из него. Слой вращается как целое, без зависимости от широты.</td></tr>
+      <tr><td>Температура и давление у поверхности</td><td><span class="tag calc">рассчитано</span></td><td>Радиационный баланс, адиабата, гидростатика. Высота излучения z<sub>e</sub> задана, а не выведена из переноса излучения.</td></tr>
+      <tr><td>Свечение у края и цвет дымки</td><td><span class="tag styl">полуфизично</span></td><td>Однократное рассеяние с фазовой функцией Хеньи — Гринстейна, g = 0,7. Масштаб высоты дымки увеличен для наглядности.</td></tr>
+      <tr><td>Рисунок облаков</td><td><span class="tag styl">стилизация</span></td><td>Текстура Solar System Scope в видимом свете. Настоящие облака в видимом диапазоне почти без деталей, контраст есть в ультрафиолете.</td></tr>
+      <tr><td>Рельеф под облаками</td><td><span class="tag calc">данные</span></td><td>Альтиметрия Magellan GTDR (USGS, 4,6 км на пиксель), усреднена блоками 8×8 до 1024×512, около 37 км на пиксель. 7,6% ячеек без измерений заполнены по соседям. Гора Максвелла 11,0 км, Маат 9,0 км над сферой 6051,0 км. Высоты на экране усилены ползунком.</td></tr>
+      <tr><td>Поверхность</td><td><span class="tag calc">данные</span></td><td>Радарная мозаика Magellan C3-MIDR (USGS, 2025 м на пиксель), уменьшена до 2048×1024 усреднением по площади. 8% ячеек без покрытия или на краях полос заполнены сглаженным средним. Яркость растянута между DN 85,6 и 194,1, а выше 80% шкалы мягко сжата, чтобы самые яркие нагорья (горы Максвелла) не сливались в белое пятно. Яркость — обратное рассеяние радиоволн 12,6 см, а не цвет: яркие места шероховатые (горы Максвелла, Земля Афродиты), тёмные — гладкие лавовые равнины.</td></tr>
+      <tr><td>Детальный радар</td><td><span class="tag calc">данные</span></td><td>Мозаика FMAP left look, 75 м на пиксель (USGS). Вырезаны только два района: горы Максвелла с кратером Клеопатра (62–68° с. ш., 0–8° в. д.) и гора Маат (−3…+3° с. ш., 191–197° в. д.). Это 1870 тайлов 256×256 на уровнях 7–10, от 580 до 73 м на пиксель, упакованных в 154 атласа JPEG (44 МБ). При приближении камеры уровень выбирается так, чтобы тайл занимал не больше 384 пикселей экрана; под районом базовая мозаика вырезается в шейдере. Яркость сшита с базовой мозаикой: DN FMAP переведены в DN C3-MIDR линейной регрессией по ячейкам базовой карты (наклон 1,21 у Максвелла и 1,17 у Маата), затем для каждой ячейки подобран сдвиг, при котором средняя яркость тайлов под той же тоновой кривой равна яркости базы, и сдвиги интерполированы билинейно. Средняя разница вдоль края районов +0,8 и 0,0 из 255 (была −6,7 при раздельной растяжке). Пропуски left look дозаполнены другими съёмками FMAP; сдвиг яркости к left look считается по каждой строке (по перекрытию и краям пропусков) и сглаживается по ±64 строкам. У Маата все 9009 пикселей закрыты мозаикой right look (радар смотрел в другую сторону, склоны подсвечены зеркально, сдвиг +1,8 DN). У Максвелла right look на 63–68° с. ш. не снимал, и две полосы между витками орбиты (около 3° и 6° в. д.) закрыты мозаикой stereo look цикла 3 (другой угол падения, сдвиг −7,2 DN): пропусков было 9,75% района, осталось 0,35%, там значение базовой мозаики.</td></tr>
+      <tr><td>Цвет и свет под облаками</td><td><span class="tag styl">стилизация</span></td><td>Серая радарная картина подкрашена в оранжевый под снимки «Венеры-13», яркость выровнена: на поверхность доходит около 2% света.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>Как улучшить</h2>
+  <ol>
+    <li>Уточнить рельеф под тайлами стереомоделью из пар left look / stereo look (разные углы падения дают параллакс). <em>Проверка: кратер Клеопатра (66° с. ш., 7° в. д.) на тайлах и на карте высот совпадает по центру в пределах 2 км, а глубина кратера около 2,5 км.</em></li>
+    <li>Вывести z<sub>e</sub> из переноса излучения: серый или полосовой расчёт с непрозрачностью CO₂ и облаков. <em>Проверка: без подгонки получить T<sub>s</sub> = 737 ± 15 K и профиль VIRA в пределах 10 K до 60 км.</em></li>
+    <li>Сделать c<sub>p</sub>(T) для CO₂ и учесть сжимаемость у поверхности (фактор Z). <em>Проверка: адиабатический градиент у поверхности 7,7 ± 0,3 K/км, а давление у поверхности по гидростатике 92 ± 1 бар.</em></li>
+    <li>Добавить зависимость скорости облаков от широты (циклострофический баланс) и полярные вихри. <em>Проверка: угловая скорость облаков почти постоянна до 50°, ветер на экваторе 100–110 м/с.</em></li>
+    <li>Добавить ультрафиолетовый канал облаков с неизвестным поглотителем и Y-образной структурой. <em>Проверка: Y-образный рисунок повторяется каждые 4 ± 0,5 суток.</em></li>
+  </ol>
+</section>
+
+<footer>
+  Текстура облаков: <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a>, CC BY 4.0. Рельеф: <a href="https://astrogeology.usgs.gov/search/map/venus_magellan_global_topography_4641m">Magellan GTDR v2</a>, Ford, Pettengill, Liu, Quigley (MIT/NASA), USGS Astrogeology, общественное достояние. Радар: <a href="https://astrogeology.usgs.gov/search/map/venus_magellan_global_c3_mdir_mosaic_2025m">Magellan C3-MIDR</a>, PDS Geosciences Node, USGS Astrogeology, общественное достояние. Детальный радар: <a href="https://astrogeology.usgs.gov/search/map/venus_magellan_sar_fmap_left_look_global_mosaic_75m">Magellan SAR FMAP left look 75 м</a>, NSSDC, USGS Astrogeology, общественное достояние; окна прочитаны HTTP Range-запросами (<code>make_fmap_fetch.py</code>, <code>make_fmap_tiles.py</code>). Профиль VIRA (Seiff et al. 1985) сверен с табл. 3.1.1 в Justus &amp; Braun 2007 (NASA NTRS 20070032693), давление у поверхности — Venus-GRAM. GM Венеры из <code>crates/harness_ide/src/solar/nbody.rs</code>. three.js 0.160, KaTeX 0.16.11. Параметры: <code>planet-data/venus/</code>.
+</footer>
+</div>
+
+<div class="tip" id="tip"></div>
+<script>/* back link: in the artifact the overview page is index.html */
+if (!/^(127\.0\.0\.1|localhost)$/.test(location.hostname) && location.protocol !== 'file:') document.querySelectorAll('a[href="project-overview.html"]').forEach((a) => a.href = 'index.html');</script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script type="module" src="planet-venus.js"></script>
+</body>
+</html>

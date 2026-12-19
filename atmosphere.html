@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Атмосфера GFS: циклоны, ветер, частицы</title>
+<meta name="claude:search" content="Интерактивный 3D-глобус атмосферы по реальным полям ветра и давления NOAA GFS: вращение и плавный зум от всей планеты до циклона, вихрь двумя цветами, изобары, линии тока, стрелки, облака и от 200 тысяч до 2 миллионов частиц на GPU внутри выбранного циклона. Ползунок +0…+24 часа. Похоже на Windy или Earth Nullschool.">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#17151b; --surface:#201e26; --ink:#ece9f1; --muted:#9a97a6; --line:#34313d;
+  --accent:#b497e6; --ok:#4fc0b6; --warn:#e0a94a; --info:#7fb3ea;
+  --body:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+  color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#0a090d;color:var(--ink);font:13px/1.45 var(--body);overflow:hidden}
+#app{position:fixed;inset:0}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.panel{position:absolute;left:10px;top:10px;bottom:84px;width:292px;overflow:auto;background:rgba(23,21,27,.84);backdrop-filter:blur(8px);
+  border:1px solid var(--line);border-radius:10px;padding:12px 12px 8px;scrollbar-width:thin}
+.panel h1{font:600 15px var(--body);margin:0 0 2px}
+.stamp{font:11px var(--mono);color:var(--muted);margin-bottom:8px}
+.grp{border-top:1px solid var(--line);padding:8px 0}
+.grp>b{display:block;font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:6px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+button{font:500 12px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:5px 10px;cursor:pointer}
+button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:600}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+label.chk{display:flex;gap:6px;align-items:center;margin:3px 0;cursor:pointer}
+label.sl{display:grid;grid-template-columns:76px 1fr 56px;gap:6px;align-items:center;margin:4px 0}
+label.sl span.v{font:11px var(--mono);color:var(--muted);text-align:right}
+input[type=range]{width:100%;accent-color:var(--accent);min-width:0}
+.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+#lows button{display:block;width:100%;text-align:left;margin:3px 0;font:11px var(--mono)}
+#lows button[aria-pressed="true"]{background:rgba(180,151,230,.14)}
+.ramp{height:8px;border-radius:4px;margin:4px 0 2px;background:linear-gradient(90deg,#2952ff,#1ad9f2,#f2e659,#ffe6d9)}
+.scale{display:flex;justify-content:space-between;font:10px var(--mono);color:var(--muted)}
+.note{color:var(--muted);font-size:11px;margin-top:6px}
+.time{position:absolute;left:10px;right:10px;bottom:10px;height:66px;background:rgba(23,21,27,.84);backdrop-filter:blur(8px);
+  border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center}
+.time .lab{font:500 13px var(--mono);white-space:nowrap}
+.time .lab small{color:var(--muted);font-weight:400}
+.time .quick{grid-column:1/-1;display:flex;gap:6px;align-items:center}
+.time .quick span{font:11px var(--mono);color:var(--muted);margin-left:auto}
+#status{position:absolute;right:12px;top:10px;font:11px var(--mono);color:#aab;text-align:right;pointer-events:none;text-shadow:0 1px 2px #000}
+#toggle{position:absolute;left:10px;top:10px;display:none}
+#msg{position:absolute;inset:0;display:grid;place-items:center;font:13px var(--mono);color:var(--muted);text-align:center;padding:30px;pointer-events:none}
+@media(max-width:700px){
+  .panel{width:auto;right:10px;bottom:auto;max-height:46%;top:48px}
+  .panel.hide{display:none}
+  #toggle{display:block}
+  #status{top:14px;right:12px;font-size:10px}
+  .time{height:auto}
+}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="gl" aria-label="3D-глобус атмосферы"></canvas>
+  <button id="toggle" aria-pressed="false">Настройки</button>
+  <div class="panel" id="panel">
+    <h1>Атмосфера по данным GFS</h1>
+    <div class="stamp" id="stamp">загрузка…</div>
+
+    <div class="grp"><b>Уровень данных</b>
+      <div class="row"><button id="lv-surf" aria-pressed="true">10 м</button><button id="lv-p700" aria-pressed="false">700 гПа</button></div>
+      <div class="note" id="lvnote"></div>
+    </div>
+
+    <div class="grp"><b>Слои</b>
+      <label class="chk"><input type="checkbox" id="t-vort" checked><span><i class="sw" style="background:#ff9f43"></i>циклонический вихрь</span></label>
+      <label class="chk"><input type="checkbox" id="t-anti" checked><span><i class="sw" style="background:#5aa9ff"></i>антициклонический вихрь</span></label>
+      <label class="chk"><input type="checkbox" id="t-iso" checked><span>изобары / изотермы</span></label>
+      <label class="chk"><input type="checkbox" id="t-stream" checked><span>линии тока</span></label>
+      <label class="chk"><input type="checkbox" id="t-arrow" checked><span>стрелки ветра</span></label>
+      <label class="chk"><input type="checkbox" id="t-cloud" checked><span>объёмные облака (GFS, 9 уровней)</span></label>
+      <label class="chk"><input type="checkbox" id="t-part" checked><span>частицы</span></label>
+    </div>
+
+    <div class="grp"><b>Облака</b>
+      <label class="sl">Плотность<input type="range" id="s-cloud" min="0" max="1.5" step="0.05" value="0.6"><span class="v" id="v-cloud"></span></label>
+      <div class="note">Рядом с циклоном облака редеют сами, чтобы вихрь был виден.</div>
+    </div>
+
+    <div class="grp"><b>Частицы</b>
+      <div class="row" style="margin-bottom:4px"><button id="m-glob" aria-pressed="false">Весь шар</button><button id="m-cyc" aria-pressed="true">Внутри циклона</button></div>
+      <label class="sl">Число<input type="range" id="s-count" min="200000" max="2000000" step="100000" value="600000"><span class="v" id="v-count"></span></label>
+      <label class="sl">Скорость<input type="range" id="s-speed" min="0.1" max="4" step="0.1" value="1"><span class="v" id="v-speed"></span></label>
+      <label class="sl">Хвост<input type="range" id="s-tail" min="0" max="8" step="0.25" value="2.5"><span class="v" id="v-tail"></span></label>
+      <label class="sl">Радиус<input type="range" id="s-rad" min="4" max="20" step="1" value="9"><span class="v" id="v-rad"></span></label>
+      <label class="sl">Свечение<input type="range" id="s-glow" min="0" max="1.6" step="0.05" value="0.45"><span class="v" id="v-glow"></span></label>
+      <div class="ramp"></div><div class="scale"><span>0</span><span id="vmax2"></span><span id="vmax"></span></div>
+      <div class="note">Цвет — скорость ветра, м/с. Перенос: Рунге–Кутта 2-го порядка по полю GFS, поле по часам интерполируется.</div>
+    </div>
+
+    <div class="grp"><b>Циклоны и антициклоны</b>
+      <div id="lows"></div>
+      <div class="row" style="margin-top:6px"><button id="go-planet">Вся планета</button><button id="go-region">Регион</button><button id="go-cyc">В циклон</button></div>
+    </div>
+    <div class="note">Реальные данные: поля GFS (ветер, давление, облачность, T) и береговая линия из репозитория. Часы +0…+24 — <b>настоящие сроки GFS</b> f000…f024 (цикл 16.12 12Z), между часами линейная интерполяция u, v. Сетка 1°.</div>
+  </div>
+
+  <div id="status"></div>
+  <div class="time">
+    <button id="play" aria-pressed="false" style="width:74px">▶ Ход</button>
+    <input type="range" id="hour" min="0" max="24" step="0.05" value="0" aria-label="Часы от снимка GFS">
+    <div class="lab" id="hlab"></div>
+    <div class="quick" id="quick"><span id="fprog"></span></div>
+  </div>
+  <div id="msg">Загружаю поля GFS…</div>
+</div>
+<script type="module" src="atmosphere.js"></script>
+</body>
+</html>

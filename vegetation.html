@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Прогноз растительности: кофе, Трес-Понтас</title>
+<meta name="claude:search" content="Прототип прогноза состояния кофейных плантаций в Трес-Понтас (Минас-Жерайс, Бразилия) на 2–9 недель по NDVI MODIS, NDVI и NDRE Sentinel-2, осадкам и влажности почвы. Карта аномалии NDVI, сезонный ряд с прогнозом и интервалом 80 %, честная проверка на 26 сезонах и сравнение спутников для агромониторинга.">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f6ef,#111612);--surface:light-dark(#ffffff,#1a211c);--ink:light-dark(#142016,#e7eee6);
+  --muted:light-dark(#5a6a5c,#9fb0a1);--line:light-dark(#d3dccf,#2b362d);
+  --leaf:light-dark(#2f7d3b,#6cc47a);--soil:light-dark(#9a5a22,#e0a060);--accent:light-dark(#c2185b,#ff6f9f);
+  --body:'IBM Plex Sans',system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body);overflow-x:clip}
+a{color:var(--leaf)}
+main{max-width:1240px;margin:0 auto;padding:0 18px 60px}
+header{padding:28px 0 10px}
+header a.back{font-size:14px;color:var(--muted)}
+h1{font:600 clamp(30px,4.6vw,48px)/1.07 var(--body);margin:10px 0 10px;max-width:22ch}
+h2{font:600 26px/1.15 var(--body);margin:44px 0 8px}
+h3{font:600 17px/1.3 var(--body);margin:18px 0 6px}
+p{max-width:70ch}
+.lead{font-size:17px;color:var(--muted);max-width:68ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0}
+.fig{border-top:3px solid var(--line);padding-top:8px}
+.fig b{display:block;font:600 30px/1.1 var(--body)}
+.fig b.good{color:var(--leaf)}.fig b.bad{color:var(--accent)}
+.fig span{font-size:14px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.panel h3{margin-top:0}
+canvas,svg{display:block;width:100%}
+#map{aspect-ratio:1.45;image-rendering:pixelated;border-radius:8px;background:var(--bg)}
+.scale{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:6px}
+.ramp{height:10px;border-radius:5px;background:linear-gradient(90deg,#8a3b12,#e5a25a,#f2efe1,#7cc36f,#1f6e3a)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0 10px}
+select,button{font:500 16px var(--body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-height:44px}
+button[aria-pressed=true]{border-color:var(--leaf);color:var(--leaf)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.note{font-size:14px;color:var(--muted)}
+.bars{display:grid;gap:5px;margin:8px 0}
+.bar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3.6em;gap:8px;align-items:center;font-size:14px}
+.bar i{display:block;height:16px;border-radius:3px;background:var(--leaf)}
+.bar i.neg{background:var(--accent)}
+.bar em{font:500 13px var(--mono);font-style:normal;text-align:right}
+.leads{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted)}
+td.n{font-family:var(--mono);white-space:nowrap}
+.scroll{overflow-x:auto}
+ol li,ul li{margin:4px 0;max-width:72ch}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<main>
+<header>
+  <a class="back" href="index.html#earth">← Обзор проекта</a>
+  <h1 id="title">Прогноз NDVI кофе в Трес-Понтас: на 2 недели работает, к 9 неделям навык падает втрое</h1>
+  <p class="lead" id="lead">Прототип: ряд NDVI по маске плодоносящего кофе, осадки CPC и корнеобитаемая влажность почвы SMAP L4, прогноз на 16–64 дня с интервалом 80 %. Модели проверены на 26 сезонах (2001–2026). Каждый год исключался из обучения целиком.</p>
+  <div class="figs" id="figs"></div>
+</header>
+
+<div class="grid">
+  <section class="panel">
+    <h3 id="map-title">Аномалия NDVI, последний безоблачный композит 2026 года</h3>
+    <canvas id="map" width="400" height="276" aria-label="Карта аномалии NDVI муниципалитета Трес-Понтас"></canvas>
+    <div class="ramp" aria-hidden="true"></div>
+    <div class="scale"><span>−0,15 суше нормы</span><span>0</span><span>+0,15 зеленее</span></div>
+    <p class="note">Ячейки MODIS 250 м внутри границы IBGE. Точки показывают ячейки, где по карте CSR/UFMG–CONAB 2025 больше 1 га кофе, их размер пропорционален площади. Норма — 2001–2025 годы.</p>
+  </section>
+  <section class="panel">
+    <h3>Сезон и прогноз, выпущенный 14 сентября</h3>
+    <div class="row">
+      <label for="year">Год</label><select id="year"></select>
+      <button id="m-damped" aria-pressed="true">Аномалия</button>
+      <button id="m-soil" aria-pressed="false">+ SMAP и дождь</button>
+      <button id="m-oracle" aria-pressed="false">+ идеальный прогноз осадков</button>
+    </div>
+    <svg id="season" height="300" role="img" aria-label="NDVI по композитам MODIS с прогнозом"></svg>
+    <p class="note" id="season-note"></p>
+  </section>
+</div>
+
+<h2>Проверка на истории: чем дальше, тем ближе к норме</h2>
+<p>Мерой служит навык относительно климатологии, 1 − MSE/MSE<sub>норма</sub>. Ноль значит «не лучше среднего многолетнего», отрицательные значения — хуже. Покрытие показывает, в какую долю случаев факт попал в интервал 80 %. Число проверок разное, потому что облачные композиты MODIS без надёжного качества отброшены.</p>
+<div class="leads" id="leads"></div>
+<h3>Все 26 сезонов: модели без влажности почвы</h3>
+<div class="scroll"><table class="stack" id="scores"></table></div>
+<h3>Сезоны 2015–2026 с SMAP: все модели на одних и тех же случаях</h3>
+<div class="scroll"><table class="stack" id="scores-smap"></table></div>
+
+<h3>Что получилось</h3>
+<ul id="findings"></ul>
+
+<h2>Sentinel-2: NDRE против NDVI на тех же посадках</h2>
+<p id="s2-intro">Окно 6 × 6 км с самой плотной посадкой кофе, тайл 23KMS, июль–декабрь 2017–2026 годов. Индексы считаются на сетке 20 м, где облака и тени отсечены по SCL. Дата учитывается, если пригодно не меньше 60 % пикселей кофе.</p>
+<div class="grid">
+  <section class="panel">
+    <h3>Наблюдения по датам</h3>
+    <svg id="s2" height="260" role="img" aria-label="Ряды NDVI и NDRE Sentinel-2"></svg>
+    <p class="note"><span style="color:var(--leaf)">●</span> NDVI (B8A, B04) &nbsp; <span style="color:var(--soil)">●</span> NDRE (B8A, B05)</p>
+  </section>
+  <section class="panel">
+    <h3>Навык прогноза аномалии: индекс и SMAP</h3>
+    <div id="s2-scores"></div>
+    <p class="note" id="s2-note"></p>
+  </section>
+</div>
+
+<h2>Какие спутники дают лучший сигнал для прогноза</h2>
+<p>Ни один спутник не знает будущей погоды. Снимки фиксируют текущее состояние посадок, а прогноз на 2–8 недель добавляет к нему влажность почвы и прогноз осадков. Ниже источники отсортированы по пользе для прогноза по отдельному полю кофе.</p>
+<div class="scroll"><table class="stack" id="sats">
+<thead><tr><th>Источник</th><th>Разрешение и частота</th><th>Доступ</th><th>Польза для прогноза</th></tr></thead>
+<tbody></tbody></table></div>
+<p><b>Рекомендуемая связка:</b> Sentinel-2 red-edge даёт состояние поля. Sentinel-1 заполняет облачные месяцы. Тепловой канал Landsat показывает водный стресс. Корнеобитаемую влажность даёт SMAP L4. Ансамбль ECMWF/AIFS, GFS или Aurora задают будущие осадки. MODIS/VIIRS дают многолетнюю норму.</p>
+
+<h2>Метод и границы</h2>
+<ol>
+  <li><b>Цель.</b> Среднее NDVI MOD13Q1 по ячейкам 250 м, взвешенное площадью кофе в каждой ячейке по карте CSR/UFMG–CONAB 2025, около 9 тыс. га. Учитываются только пиксели с pixel_reliability = 0. Композит пропускается, если пригодно меньше 60 % площади кофе.</li>
+  <li><b>Выпуск.</b> Прогноз выпускается после окончания композита: 14 сентября, 30 сентября, 16 октября и 1 ноября. Горизонт 1–4 композита соответствует 16–64 дням, это от 2 до 9 недель. Задержку выпуска MOD13Q1 (до ~2 недель) модель не учитывает.</li>
+  <li><b>Модели.</b> Климатология — среднее обучающих лет. Сохранение — текущая аномалия переносится без изменений. «Аномалия» — гребневая регрессия по текущей аномалии. «+ SMAP и дождь» добавляет корнеобитаемую влажность SMAP L4 (0–100 см, ячейка 9 км над плотной посадкой кофе) за 8 дней до выпуска и осадки CPC с 1 июля. SMAP начинается 31 марта 2015 года, поэтому модели с почвой сравниваются с остальными только на сезонах 2015–2026 и только на одинаковых случаях. «Идеальный прогноз» подставляет фактические осадки до конца целевого композита — это верхняя граница вклада любого прогноза погоды, будь то GFS или Aurora.</li>
+  <li><b>Проверка.</b> Год исключается целиком, вместе с нормой. Интервал 80 % строится по квантилям ошибок остальных лет, каждая из которых тоже получена без своего года (вложенная схема без утечки).</li>
+  <li><b>Чего здесь нет.</b> Архивных прогнозов GFS нет, поэтому реальный вклад прогноза погоды не измерен: известна только верхняя граница. SMAP L4 прочитан без учётной записи Earthdata из слоя NASA GIBS: PNG декодируется по официальной палитре, шаг значений около 0,003 м³/м³. В GIBS нет дней с 10 октября по 11 декабря 2025 года. Осадки и почва даны в одной ячейке на весь муниципалитет. MODIS 250 м смешивает кофе с пастбищами и лесом. Маска 2025 года применена ко всем годам. NDVI не равен урожаю.</li>
+</ol>
+
+<h2>Источники</h2>
+<ul id="refs"></ul>
+<p class="note">Расчёт: <code>crates/harness_ide/examples/vegetation_outlook.rs</code> (Rust, чистое ядро и тесты) <code>assets/globe/vegetation_s2.py</code> и <code>assets/globe/smap_gibs.py</code>. Содержит изменённые данные Copernicus Sentinel-2 2017–2026 годов и данные SMAP L4 NASA через GIBS.</p>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (v, d = 2) => v == null ? '—' : v.toFixed(d).replace('.', ',').replace('-', '−');
+const NAMES = {climatology:'Климатология', persistence:'Сохранение', damped:'Аномалия', soil:'+ SMAP и дождь', oracle:'+ SMAP и идеальные осадки'};
+const LEADS = ['2 нед.', '4–5 нед.', '7 нед.', '9 нед.'];
+const DATES = ['29 авг', '14 сен', '30 сен', '16 окт', '1 ноя'];
+
+const SATS = [
+  ['Sentinel-2 MSI (NDRE, NDVI, NDMI)', '10 м видимые и NIR, 20 м red-edge B5–B7; 5 дней парой, сейчас 2B+2C (+2A до конца 2026)', 'Бесплатно, Copernicus', 'Лучший сигнал полевого масштаба. Red-edge меньше насыщается на густом пологе, чем NDVI. В сезон дождей теряется много сцен из-за облаков.', 'https://sentinels.copernicus.eu/web/sentinel/missions/sentinel-2/instrument-payload/resolution-and-swath'],
+  ['Sentinel-1 C-SAR (VV, VH)', 'Пиксель 10 м (IW GRD); 6 дней парой 1C+1D после июня 2026', 'Бесплатно, Copernicus', 'Снимает сквозь облака. Отражает структуру полога и влажность поверхности. Связь с урожаем кофе пока не показана.', 'https://sentinel.esa.int/web/sentinel/technical-guides/sentinel-1-sar/products-algorithms/level-1-algorithms/ground-range-detected/iw'],
+  ['SMAP L4, корнеобитаемая влажность', '9 км, шаг 3 ч, с 31.03.2015, задержка до 7 дней', 'Бесплатно; файлы — с учётной записью Earthdata, изображения GIBS — без неё', 'Опережающий драйвер водного стресса; в этом прототипе подключён. Масштаб муниципалитета, не поля. Альтернатива — реанализ ERA5-Land.', 'https://nsidc.org/data/spl4smgp/versions/8'],
+  ['Прогноз погоды: GFS, ECMWF AIFS/ENS, Aurora', '0,25°, 2–4 запуска в сутки, до 15–16 дней', 'GFS и ECMWF open data бесплатны (CC BY 4.0 у ECMWF)', 'Даёт будущие осадки. После 10–16 дней остаются ансамбли и климатология.', 'https://www.ecmwf.int/en/forecasts/datasets/open-data'],
+  ['Landsat 8/9 OLI/TIRS', '30 м оптика, тепловой канал 100 м с пересчётом на 30 м; 8 дней парой', 'Бесплатно, USGS', 'Температура поверхности показывает водный стресс раньше, чем падает «зелень». Готового ET 30 м для Бразилии нет.', 'https://www.usgs.gov/landsat-missions/landsat-9'],
+  ['MODIS MOD13Q1 / VIIRS VNP13', '250 м / 500 м, композит 16 дней, архив с 2000 года', 'Бесплатно, NASA LP DAAC', 'Длинный ряд для нормы и аномалий; в этом прототипе служит целью. Terra прекратила съёмку 1 декабря 2026 года, дальше нужен VIIRS.', 'https://doi.org/10.5067/MODIS/MOD13Q1.061'],
+  ['Sentinel-3 OLCI (OTCI)', '300 м, почти ежедневно', 'Бесплатно, Copernicus', 'Хлорофилл по red-edge, но в масштабе региона.', 'https://sentinels.copernicus.eu/web/sentinel/technical-guides/sentinel-3-olci/level-2/olci-terrestrial-chlorophyll-index'],
+  ['SIF: TROPOMI, OCO-2', 'TROPOMI 3,5 × 5,5 км, почти ежедневно; OCO-2 разреженно', 'Бесплатно (TROPOSIF CC BY 4.0)', 'Прямо связан с фотосинтезом. Пиксели в километрах, шумно. Опережение NDVI на 2–8 недель не доказано.', 'https://essd.copernicus.org/articles/13/5423/2021/'],
+];
+const REFS = [
+  ['MOD13Q1 V061, NASA LP DAAC, через ORNL DAAC', 'https://doi.org/10.5067/MODIS/MOD13Q1.061'],
+  ['CSR/UFMG — CONAB, карта кофе 2025', 'https://sistemas.conab.gov.br/conab_parque_cafe/metodologia/'],
+  ['NOAA CPC Global Unified Gauge-Based Precipitation, NOAA PSL', 'https://psl.noaa.gov/data/gridded/data.cpc.globalprecip.html'],
+  ['SMAP L4 Analyzed Root Zone Soil Moisture, слой NASA GIBS', 'https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetCapabilities'],
+  ['Палитра GIBS SMAP_Analyzed_Soil_Moisture v1.3', 'https://gibs.earthdata.nasa.gov/colormaps/v1.3/SMAP_Analyzed_Soil_Moisture.xml'],
+  ['Sentinel-2 L2A, Element 84 Earth Search', 'https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a'],
+  ['Mutanga & Skidmore 2004: узкополосные red-edge-индексы и насыщение NDVI', 'https://researchers.mq.edu.au/en/publications/narrow-band-vegetation-indices-overcome-the-saturation-problem-in/'],
+  ['Embrapa: оценка урожая арабики по Sentinel-2 (NDRE, NDMI)', 'https://www.alice.cnptia.embrapa.br/alice/bitstream/doc/1186268/1/AP-Estimating-Arabica-coffee-2026.pdf'],
+  ['Agronomy 2022, 12(12):3195: урожай кофе по Sentinel-2 и ML', 'https://www.mdpi.com/2073-4395/12/12/3195'],
+  ['Guan et al. 2016: SIF и урожай', 'https://fse.fsi.stanford.edu/node/27772'],
+  ['Peng et al. 2020: SIF TROPOMI/OCO-2 против NIRv', 'https://resolver.caltech.edu/CaltechAUTHORS:20200422-085520650'],
+  ['SMAP L4 SPL4SMGP v8, NSIDC', 'https://nsidc.org/data/spl4smgp/versions/8'],
+  ['Terra: прекращение наблюдений 1 декабря 2026, NASA Earthdata', 'https://earthdata.nasa.gov/data/alerts-outages/new-terra-observations-cease-december-1-2026'],
+  ['Microsoft Aurora', 'https://microsoft.com/en-us/research/blog/introducing-aurora-the-first-large-scale-foundation-model-of-the-atmosphere'],
+];
+$('sats').tBodies[0].innerHTML = SATS.map(s => `<tr><td><a href="${s[4]}">${s[0]}</a></td><td>${s[1]}</td><td>${s[2]}</td><td>${s[3]}</td></tr>`).join('');
+$('refs').innerHTML = REFS.map(r => `<li><a href="${r[1]}">${r[0]}</a></li>`).join('');
+
+const svgEl = (tag, attrs, text) => `<${tag} ${Object.entries(attrs).map(([k, v]) => `${k}="${v}"`).join(' ')}>${text ? esc(text) : ''}</${tag}>`;
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+fetch('vegetation-data/outlook.json').then(r => r.json()).then(D => {
+  const S = Object.fromEntries(D.scores.map(s => [s.model, s]));
+  const P = Object.fromEntries(D.scores_smap.map(s => [s.model, s]));
+  const per = S.persistence.skill;
+  const gain = (m, k) => P[m].skill[k] - P.damped.skill[k];
+  $('figs').innerHTML = [
+    [fmt(per[0]), 'навык за 2 недели, сохранение аномалии', per[0] > 0.2 ? 'good' : ''],
+    [fmt(per[3]), 'навык за 9 недель', per[3] > 0.2 ? 'good' : 'bad'],
+    [fmt(S.persistence.mae[0], 3), 'средняя ошибка NDVI за 2 недели'],
+    [fmt(gain('soil', 0)), 'добавка SMAP к модели «Аномалия» за 2 недели', gain('soil', 0) > 0.05 ? 'good' : 'bad'],
+  ].map(f => `<div class="fig"><b class="${f[2] || ''}">${f[0]}</b><span>${f[1]}</span></div>`).join('');
+
+  // Skill bars per lead: all seasons, then SMAP seasons on common cases.
+  const bar = (name, v) => `<div class="bar"><span>${name}</span><i class="${v < 0 ? 'neg' : ''}" style="width:${Math.max(2, Math.min(1, Math.abs(v)) * 100)}%"></i><em>${fmt(v)}</em></div>`;
+  $('leads').innerHTML = LEADS.map((l, k) => `<div class="panel"><h3>${l} вперёд</h3>
+    <p class="note">26 сезонов · ${S.damped.n[k]} проверок</p><div class="bars">${['persistence', 'damped'].map(m => bar(NAMES[m], S[m].skill[k])).join('')}</div>
+    <p class="note">2015–2026 с SMAP · ${P.damped.n[k]} проверок</p><div class="bars">${['persistence', 'damped', 'soil', 'oracle'].map(m => bar(NAMES[m], P[m].skill[k])).join('')}</div></div>`).join('');
+  const table = (T, models) => `<thead><tr><th>Модель</th>${LEADS.map(l => `<th>MAE ${l}</th>`).join('')}${LEADS.map(l => `<th>Покрытие 80 % · ${l}</th>`).join('')}</tr></thead><tbody>${
+    models.map(m => `<tr><td>${NAMES[m]}</td>${T[m].mae.map(v => `<td class="n">${fmt(v, 3)}</td>`).join('')}${T[m].coverage.map(v => `<td class="n">${Math.round(v * 100)} %</td>`).join('')}</tr>`).join('')}</tbody>`;
+  $('scores').innerHTML = table(S, ['climatology', 'persistence', 'damped']);
+  $('scores-smap').innerHTML = table(P, ['climatology', 'persistence', 'damped', 'soil', 'oracle']);
+  const best = ['persistence', 'damped'].reduce((a, m) => S[m].skill[0] > S[a].skill[0] ? m : a, 'persistence');
+  const list = m => LEADS.map((l, k) => fmt(gain(m, k))).join(' / ');
+  $('findings').innerHTML = [
+    `Главный сигнал — сама аномалия NDVI. Если посадки сейчас зеленее или суше нормы, через 2 недели это сохраняется: навык ${fmt(per[0])}, лучшая модель «${NAMES[best]}». К 9 неделям навык падает до ${fmt(per[3])}, а проверок остаётся всего ${S.persistence.n[3]}.`,
+    `SMAP L4 и осадки с 1 июля для среднего NDVI MODIS по муниципалитету дают ${list('soil')} к модели «Аномалия» на 2 / 4–5 / 7 / 9 недель (${P.soil.n.join(' / ')} проверок). На 2 недели прирост мал, дальше модель хуже. Для среднего по муниципалитету результат отрицательный.`,
+    `На окне Sentinel-2 над той же ячейкой SMAP почва помогает заметнее (ниже). Но это ${D.s2.ndvi_scores[0].n[0]} проверок, поэтому вывод предварительный.`,
+    `Даже фактические будущие осадки — верхняя граница для GFS или Aurora — дают ${list('oracle')}. Результат неопределённый: выборка мала, одна ячейка осадков плохо описывает поля.`,
+    `Интервалы 80 % на всех сезонах покрывают факт в ${Math.round(Math.min(...S.damped.coverage) * 100)}–${Math.round(Math.max(...S.damped.coverage) * 100)} % случаев: калибровка близка к заявленной.`,
+  ].map(t => `<li>${t}</li>`).join('');
+
+  // Season chart.
+  const years = D.modis.years, vals = D.modis.values;
+  const yearSel = $('year');
+  yearSel.innerHTML = years.slice().reverse().map(y => `<option>${y}</option>`).join('');
+  let model = 'damped';
+  for (const m of ['damped', 'soil', 'oracle']) $('m-' + m).addEventListener('click', () => {
+    model = m; for (const k of ['damped', 'soil', 'oracle']) $('m-' + k).setAttribute('aria-pressed', k === m); drawSeason();
+  });
+  yearSel.addEventListener('change', drawSeason);
+  const clim = [0, 1, 2, 3, 4].map(p => { const xs = vals.slice(0, -1).map(v => v[p]).filter(v => v != null); return xs.reduce((a, b) => a + b, 0) / xs.length; });
+  function drawSeason() {
+    const svg = $('season'), w = svg.clientWidth || 600, h = 300, pad = {l: 44, r: 12, t: 12, b: 30};
+    const y = +yearSel.value, i = years.indexOf(y), fc = D.hindcasts[model][y] || [];
+    const all = [...vals.flat(), ...fc.flatMap(f => [f[3], f[4]])].filter(v => v != null);
+    const lo = Math.min(...all) - 0.02, hi = Math.max(...all) + 0.02;
+    const X = p => pad.l + (w - pad.l - pad.r) * p / 4, Y = v => pad.t + (h - pad.t - pad.b) * (hi - v) / (hi - lo);
+    let s = '';
+    for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4; s += svgEl('line', {x1: pad.l, x2: w - pad.r, y1: Y(v), y2: Y(v), stroke: css('--line')}) + svgEl('text', {x: pad.l - 6, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 12, fill: css('--muted')}, fmt(v)); }
+    DATES.forEach((d, p) => s += svgEl('text', {x: X(p), y: h - 8, 'text-anchor': 'middle', 'font-size': 12, fill: css('--muted')}, d));
+    for (const row of vals.slice(0, -1)) s += svgEl('polyline', {points: row.map((v, p) => v == null ? '' : `${X(p)},${Y(v)}`).join(' '), fill: 'none', stroke: css('--line'), 'stroke-width': 1});
+    s += svgEl('polyline', {points: clim.map((v, p) => `${X(p)},${Y(v)}`).join(' '), fill: 'none', stroke: css('--muted'), 'stroke-dasharray': '5 4', 'stroke-width': 1.5});
+    if (fc.length) {
+      const pts = fc.map(f => [f[0] + f[1], f[2], f[3], f[4]]);
+      s += svgEl('polygon', {points: [...pts.map(p => `${X(p[0])},${Y(p[3])}`), ...pts.slice().reverse().map(p => `${X(p[0])},${Y(p[2])}`)].join(' '), fill: css('--accent'), 'fill-opacity': 0.16});
+      s += svgEl('polyline', {points: pts.map(p => `${X(p[0])},${Y(p[1])}`).join(' '), fill: 'none', stroke: css('--accent'), 'stroke-width': 2});
+    }
+    s += svgEl('polyline', {points: vals[i].map((v, p) => v == null ? '' : `${X(p)},${Y(v)}`).join(' '), fill: 'none', stroke: css('--leaf'), 'stroke-width': 2.5});
+    vals[i].forEach((v, p) => { if (v != null) s += svgEl('circle', {cx: X(p), cy: Y(v), r: 4.5, fill: css('--leaf')}); });
+    s += svgEl('text', {x: X(0) + 6, y: pad.t + 14, 'font-size': 13, fill: css('--leaf')}, `${y}, факт`);
+    s += svgEl('text', {x: X(4) - 4, y: Y(clim[4]) - 8, 'text-anchor': 'end', 'font-size': 12, fill: css('--muted')}, 'норма');
+    if (fc.length) s += svgEl('text', {x: X(4) - 4, y: Y(fc[fc.length - 1][4]) - 6, 'text-anchor': 'end', 'font-size': 12, fill: css('--accent')}, 'прогноз, 80 %');
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    svg.innerHTML = s;
+    const missing = vals[i].filter(v => v == null).length;
+    $('season-note').textContent = (fc.length ? `Прогноз выпущен по композиту 29 августа без данных ${y} года в обучении.` : (model !== 'damped' && vals[i][0] != null ? `Для ${y} года нет SMAP L4 перед выпуском (ряд начинается в 2015 году, в GIBS есть пропуски).` : `Для ${y} года прогноз не выпущен: композит 29 августа отброшен по облачности.`)) +
+      (missing ? ` Пропущено композитов: ${missing}.` : '') + ' Серые линии — остальные годы, пунктир — норма.';
+  }
+  new ResizeObserver(drawSeason).observe($('season'));
+
+  // Map.
+  const M = D.map, cv = $('map'), g = cv.getContext('2d');
+  $('map-title').textContent = `Аномалия NDVI, композит с ${DATES[D.doy.indexOf(M.period)]} 2026 года`;
+  cv.width = M.width * 8; cv.height = M.height * 8;
+  const ramp = [[-0.15, [138, 59, 18]], [-0.07, [229, 162, 90]], [0, [242, 239, 225]], [0.07, [124, 195, 111]], [0.15, [31, 110, 58]]];
+  const color = v => { v = Math.max(-0.15, Math.min(0.15, v)); for (let k = 1; k < ramp.length; k++) if (v <= ramp[k][0]) { const [a, ca] = ramp[k - 1], [b, cb] = ramp[k], t = (v - a) / (b - a); return `rgb(${ca.map((c, j) => Math.round(c + (cb[j] - c) * t))})`; } };
+  for (let r = 0; r < M.height; r++) for (let c = 0; c < M.width; c++) {
+    const k = r * M.width + c, a = M.anomaly[k];
+    if (!M.municipality[k] && !M.coffee_ha[k]) continue;
+    g.fillStyle = a == null ? '#8a8a8a' : color(a);
+    g.fillRect(c * 8, r * 8, 8, 8);
+  }
+  g.fillStyle = 'rgba(20,32,22,.55)';
+  for (let r = 0; r < M.height; r++) for (let c = 0; c < M.width; c++) {
+    const ha = M.coffee_ha[r * M.width + c];
+    if (ha > 2) { g.beginPath(); g.arc(c * 8 + 4, r * 8 + 4, Math.sqrt(ha / 5.4) * 2.2, 0, 7); g.fill(); }
+  }
+
+  // Sentinel-2.
+  const s2 = D.s2;
+  if (!s2.raw_ndvi.length) { $('s2-note').textContent = 'Ряд Sentinel-2 не загружен.'; return; }
+  const svg = $('s2');
+  const drawS2 = () => {
+    const w = svg.clientWidth || 500, h = 260, pad = {l: 40, r: 10, t: 10, b: 26};
+    const t = ([y, d]) => y + d / 366, xs = s2.raw_ndvi.map(t), x0 = Math.floor(Math.min(...xs)), x1 = Math.ceil(Math.max(...xs));
+    const all = [...s2.raw_ndvi, ...s2.raw_ndre].map(p => p[2]), lo = Math.min(...all) - 0.02, hi = Math.max(...all) + 0.02;
+    const X = v => pad.l + (w - pad.l - pad.r) * (v - x0) / (x1 - x0), Y = v => pad.t + (h - pad.t - pad.b) * (hi - v) / (hi - lo);
+    let s = '';
+    for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4; s += svgEl('line', {x1: pad.l, x2: w - pad.r, y1: Y(v), y2: Y(v), stroke: css('--line')}) + svgEl('text', {x: pad.l - 5, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 12, fill: css('--muted')}, fmt(v)); }
+    for (let yr = x0; yr < x1; yr += (x1 - x0 > 6 ? 2 : 1)) s += svgEl('text', {x: X(yr + 0.5), y: h - 6, 'text-anchor': 'middle', 'font-size': 12, fill: css('--muted')}, yr);
+    for (const [pts, col] of [[s2.raw_ndvi, '--leaf'], [s2.raw_ndre, '--soil']]) for (const p of pts) s += svgEl('circle', {cx: X(t(p)), cy: Y(p[2]), r: 2.6, fill: css(col)});
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.innerHTML = s;
+  };
+  new ResizeObserver(drawS2).observe(svg);
+  const NV = Object.fromEntries(s2.ndvi_scores.map(s => [s.model, s])), NR = Object.fromEntries(s2.ndre_scores.map(s => [s.model, s]));
+  $('s2-scores').innerHTML = LEADS.slice(0, 3).map((l, k) => `<h3>${l} · ${NV.persistence.n[k]} / ${NR.persistence.n[k]} проверок</h3><div class="bars">${
+    [['NDVI, сохранение', NV.persistence], ['NDRE, сохранение', NR.persistence], ['NDVI + SMAP', NV.soil], ['NDRE + SMAP', NR.soil]].map(([n, sc]) => { const v = sc.skill[k]; return `<div class="bar"><span>${n}</span><i class="${v < 0 ? 'neg' : ''}" style="width:${Math.max(2, Math.min(1, Math.abs(v)) * 100)}%"></i><em>${fmt(v)}</em></div>`; }).join('')}</div>`).join('');
+  $('s2-note').textContent = `Дат с пригодными снимками: ${s2.raw_ndvi.length}. Композиты 16 дней совпадают с окнами MODIS; облака в октябре–ноябре оставляют дыры, поэтому проверок мало. Разница NDVI и NDRE, как и выигрыш от SMAP, статистически не установлена. Все модели сравниваются на одних и тех же случаях.`;
+}).catch(e => { $('lead').textContent = 'Не удалось загрузить vegetation-data/outlook.json: ' + e.message; });
+}
+</script>
+</body>
+</html>

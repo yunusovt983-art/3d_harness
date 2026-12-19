@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Нью-Йорк 3D: из космоса до улиц, статуя Свободы, Бруклинский мост</title>
+<style>
+:root{--ink:#e9eef5;--muted:#9fb0c4;--line:rgba(255,255,255,.16);--panel:rgba(10,14,22,.72);--accent:#ffb36b}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#03040a;color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.panel{position:fixed;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+#bar{left:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;max-width:min(760px,calc(100% - 24px))}
+button{font:500 13px system-ui,sans-serif;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:8px;padding:7px 11px;cursor:pointer}
+button:hover{background:rgba(255,255,255,.16)}button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#hud{left:12px;bottom:12px;max-width:min(520px,calc(100% - 24px));font-size:12.5px}
+#hud h1{font:600 16px system-ui,sans-serif;margin:0 0 4px}
+#hud p{margin:0 0 6px;color:var(--muted)}
+#hud b{color:var(--ink)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}
+label{display:inline-flex;gap:6px;align-items:center;color:var(--muted);font-size:12px}
+input[type=range]{width:120px}
+.tag{font:11px ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--muted)}
+.tag.d{color:#8fe3b0;border-color:#4a8f68}.tag.r{color:#ffcf80;border-color:#a8782f}
+#alt{right:12px;top:12px;font:12px ui-monospace,Menlo,monospace}
+#status{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;color:var(--muted);font-size:15px;transition:opacity .6s}
+.lab{position:fixed;transform:translate(-50%,-100%);pointer-events:none;font:600 12px system-ui,sans-serif;color:#fff;text-shadow:0 0 4px #000,0 0 8px #000;white-space:nowrap}
+.lab::after{content:"";display:block;width:1px;height:14px;background:#fff;margin:2px auto 0;opacity:.7}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="gl" aria-label="Интерактивная 3D-сцена Нью-Йорка"></canvas>
+<div id="status" role="status">Загрузка Нью-Йорка…</div>
+<div id="bar" class="panel" role="toolbar" aria-label="Перелёты">
+  <button id="b-orbit">Из космоса</button>
+  <button id="b-ny">Нижний Манхэттен</button>
+  <button id="b-lib">Облёт статуи Свободы</button>
+  <button id="b-bridge">Облёт Бруклинского моста</button>
+  <button id="b-street">Улицы</button>
+</div>
+<div id="alt" class="panel" aria-live="off">…</div>
+<div id="hud" class="panel">
+  <a class="h3d-home" href="project-overview.html" target="_top" style="pointer-events:auto;display:inline-block;margin:0 0 6px;font:500 13px/1.3 'IBM Plex Sans',system-ui,sans-serif;color:#fff;text-decoration:none;background:#16131cc8;border:1px solid #ffffff3a;border-radius:8px;padding:4px 10px">← Harness 3D</a>
+  <h1>Нью-Йорк · 3D</h1>
+  <p id="desc">Колесо мыши плавно опускает камеру от орбиты до улиц, левая кнопка вращает, правая двигает. Любой перелёт можно прервать мышью.</p>
+  <p><span class="tag d">данные</span> рельеф — лидар USGS 3DEP 1 м (2013 и 2023–25, общественное достояние), для окрестностей Terrarium, ортофото NYS ITS, контуры и высоты зданий и вода OpenFreeMap © OpenStreetMap (ODbL), мешь статуи — Mint, CC0, огни городов — NASA VIIRS CityLights 2012 (GIBS), облачность — NOAA GFS (16.12.2026, 12 UTC +3 ч) с шумовой детализацией, Blue Marble и Sentinel-2 (Copernicus), патина статуи — по фото из общественного достояния и CC0 (Face_of_Statue_of_Liberty, CloseUpStatueOfLiberty). Лицо, плиссе и пояс перенесены из portrait.rs Studio (Rust), корона и факел остались из меши.
+  <span class="tag r">реконструкция</span> постамент и форт, Бруклинский мост, окна, волны, небо и закат, патина.</p>
+  <div class="row">
+    <label>Солнце (ниже 0° — ночь) <input id="sun" type="range" min="-8" max="60" value="16" step="1"><span id="sunv">16°</span></label>
+    <button id="t-wave" aria-pressed="true">Волны и пена</button>
+    <button id="t-shadow" aria-pressed="true">Тени</button>
+    <button id="t-lab" aria-pressed="true">Подписи</button>
+    <button id="t-cloud" aria-pressed="true">Облака</button>
+  </div>
+</div>
+<script type="module" src="city-newyork.js"></script>
+<script>/* back link: in the artifact the overview page is index.html */
+if (!/^(127\.0\.0\.1|localhost)$/.test(location.hostname) && location.protocol !== 'file:') document.querySelectorAll('a[href="project-overview.html"]').forEach((a) => a.href = 'index.html');</script>
+<!-- Солнечные часы: то же время UTC, что на глобусе «Планета Земля» -->
+<script src="sun-clock.js?v=20261219" data-lat="40.7128" data-lon="-74.0060" data-tz="-5" data-input="sun" data-kind="elev"></script>
+</body>
+</html>

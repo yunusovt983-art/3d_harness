@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Меркурий: резонанс 3:2 и прецессия ОТО</title>
+<meta name="claude:search" content="Интерактивная 3D-модель Меркурия: шар с текстурой поверхности, вытянутая орбита, вращение в резонансе 3:2 с солнечными сутками в 176 земных, прецессия перигелия 43″ за столетие по общей теории относительности (можно усилить, чтобы увидеть розетку). Карта температуры поверхности рассчитана уравнением теплопроводности реголита: днём около 700 K, ночью около 90 K. Уравнения в KaTeX, графики температуры и движения Солнца по небу.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+<style>
+:root{
+  --bg:#141317; --surface:#1e1d23; --ink:#ece9f1; --muted:#a8a4b3; --line:#34313d;
+  --accent:#e76624; --cool:#338ced; --hot:#ffb35c;
+  --body:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+  color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body);overflow-x:clip}
+a{color:var(--hot)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+header{padding:16px 0 8px}
+.h3d-home{display:inline-block;margin:0 0 6px;font:500 13px/1.3 var(--body);color:#fff;text-decoration:none;background:#16131cc8;border:1px solid #ffffff3a;border-radius:8px;padding:4px 10px}
+h1{font:600 clamp(30px,4.6vw,48px)/1.05 var(--body);margin:6px 0 8px}
+h2{font:600 26px/1.15 var(--body);margin:0 0 10px}
+h3{font:600 17px/1.3 var(--body);margin:0 0 6px}
+.lead{color:var(--muted);max-width:70ch;margin:0}
+.stage{position:relative;height:min(68vh,720px);min-height:420px;background:#000;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.ctl{position:absolute;left:12px;top:12px;width:290px;max-height:calc(100% - 24px);overflow:auto;padding:12px;background:rgba(20,19,26,.8);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:12px;font-size:14px}
+.ctl b{display:block;color:var(--muted);font-weight:500;font-size:13px;margin:8px 0 4px}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+button{font:500 14px var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-height:40px;cursor:pointer}
+button[aria-pressed="true"]{border-color:var(--hot);color:var(--hot)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--hot);min-height:28px}
+.v{font:13px var(--mono);color:var(--muted)}
+.hud{position:absolute;right:12px;top:12px;font:13px/1.5 var(--mono);color:#d8d4e2;text-align:right;text-shadow:0 1px 3px #000;pointer-events:none;white-space:pre}
+.scale{position:absolute;right:12px;bottom:12px;width:220px;font:12px var(--mono);color:var(--muted);pointer-events:none}
+.scale i{display:block;height:10px;border-radius:3px;margin-bottom:3px;background:linear-gradient(90deg,#1b1f6b,#2f62c9,#3fb0c8,#f2d35a,#f28a2c,#c62f1c,#fff2d0)}
+.scale span{display:flex;justify-content:space-between}
+.note{position:absolute;left:12px;bottom:12px;font-size:13px;color:var(--muted);max-width:520px;text-shadow:0 1px 3px #000;pointer-events:none}
+section{padding:34px 0;border-bottom:1px solid var(--line)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px;margin-top:18px}
+.fig{background:var(--surface);border-radius:10px;padding:14px}
+.fig strong{display:block;font:600 30px/1.1 var(--body);color:var(--hot)}
+.fig span{color:var(--muted);font-size:14px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:22px}
+.chart{background:var(--surface);border-radius:10px;padding:14px;position:relative}
+.chart svg{width:100%;height:240px;display:block}
+.chart p{color:var(--muted);font-size:14px;margin:6px 0 0}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:2px 0 6px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.tip{position:absolute;pointer-events:none;background:#0d0c10ee;border:1px solid var(--line);border-radius:6px;padding:5px 8px;font:12px/1.4 var(--mono);color:var(--ink);white-space:nowrap;display:none;z-index:2}
+.eqs{display:grid;gap:14px}
+.eq{background:var(--surface);border-radius:10px;padding:14px 16px}
+.eq .k{overflow-x:auto;padding:4px 0}
+.eq p{margin:4px 0 0;color:var(--muted);font-size:15px}
+.tag{display:inline-block;font:500 12px var(--body);padding:2px 8px;border-radius:999px;margin-right:6px}
+.calc{background:#1f3a2c;color:#8fe0b0}.styl{background:#3a2a1f;color:#ffc08a}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:500}
+ol li{margin:0 0 10px}
+ol li em{color:var(--muted);font-style:normal}
+footer{padding:24px 0 40px;color:var(--muted);font-size:14px}
+@media(max-width:700px){.ctl{position:static;width:auto;max-height:none;border-radius:0;border-width:1px 0 0}.stage{height:auto;min-height:0}#gl{position:relative;height:56vh}.hud{font-size:12px}.scale,.note{display:none}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="h3d-home" href="project-overview.html" target="_top">← Harness 3D</a>
+  <h1>Меркурий: сутки длиной в два года</h1>
+  <p class="lead">Планета делает три оборота вокруг оси за два оборота вокруг Солнца. Поэтому солнечные сутки длятся 176 земных. Перигелий орбиты поворачивается на 43″ за столетие сверх ньютоновского значения: это поправка общей теории относительности. Днём поверхность нагревается до 700 K, ночью остывает до 90 K. Текстура, орбита, вращение и температура рассчитаны по параметрам из <code>planet-data/mercury</code>.</p>
+</header>
+</div>
+
+<div class="stage" id="stage">
+  <canvas id="gl" aria-label="3D-сцена: Меркурий на орбите вокруг Солнца"></canvas>
+  <div class="ctl" id="ctl">
+    <b>Вид</b>
+    <div class="row">
+      <button id="vOrbit" aria-pressed="true">Орбита</button>
+      <button id="vGlobe" aria-pressed="false">Шар</button>
+    </div>
+    <b>Слой поверхности</b>
+    <div class="row">
+      <button id="lTex" aria-pressed="true">Снимок</button>
+      <button id="lTemp" aria-pressed="false">Температура</button>
+    </div>
+    <b>Скорость: <span class="v" id="spdOut"></span></b>
+    <input type="range" id="spd" min="0" max="40" step="0.5" value="8" aria-label="Скорость времени, земных суток в секунду">
+    <b>Усиление прецессии: <span class="v" id="precOut"></span></b>
+    <input type="range" id="prec" min="0" max="6" step="0.1" value="5" aria-label="Множитель прецессии, десятичный логарифм">
+    <div class="row" style="margin-top:8px">
+      <button id="play" aria-pressed="true">Пауза</button>
+      <button id="reset">В перигелий</button>
+    </div>
+    <p class="v" style="margin:8px 0 0">Красная игла отмечает долготу 0°. Каждые два оборота по орбите она снова смотрит на Солнце в перигелии.</p>
+  </div>
+  <div class="hud" id="hud"></div>
+  <div class="scale" id="scale" hidden><i></i><span><em>80 K</em><em>400</em><em>720 K</em></span></div>
+  <div class="note" id="note">Размеры Солнца и планеты увеличены, расстояния в масштабе орбиты.</div>
+</div>
+
+<div class="wrap">
+<section>
+  <h2>Ключевые числа</h2>
+  <p class="lead">Все значения рассчитаны на странице по параметрам орбиты и уравнениям ниже.</p>
+  <div class="figs" id="figs"></div>
+</section>
+
+<section>
+  <h2>Температура и Солнце на небе за одни солнечные сутки</h2>
+  <div class="cols">
+    <div class="chart" id="cT">
+      <h3>Поверхность на экваторе, K</h3>
+      <div class="legend"><span><i style="background:var(--accent)"></i>Горячий полюс, 0°</span><span><i style="background:var(--cool)"></i>Тёплый полюс, 90°</span></div>
+      <svg role="img" aria-label="Температура поверхности за солнечные сутки"></svg>
+      <p>Решение уравнения теплопроводности реголита на глубину 1,2 м, неявная схема, 720 шагов на сутки. На горячем полюсе полдень совпадает с перигелием.</p>
+    </div>
+    <div class="chart" id="cS">
+      <h3>Скорость Солнца по небу, °/сут</h3>
+      <div class="legend"><span><i style="background:var(--cool)"></i>Часовой угол Солнца, ω<sub>rot</sub> − dν/dt</span></div>
+      <svg role="img" aria-label="Скорость Солнца по небу за солнечные сутки"></svg>
+      <p>Около перигелия орбитальная скорость обгоняет вращение. Солнце на несколько суток останавливается и идёт назад.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Уравнения</h2>
+  <div class="eqs" id="eqs"></div>
+</section>
+
+<section>
+  <h2>Что рассчитано, а что стилизация</h2>
+  <table>
+    <thead><tr><th>Элемент</th><th>Статус</th><th>Как</th></tr></thead>
+    <tbody>
+      <tr><td>Положение на орбите</td><td><span class="tag calc">рассчитано</span></td><td>Уравнение Кеплера по элементам J2000, итерации Ньютона.</td></tr>
+      <tr><td>Вращение 3:2 и солнечные сутки</td><td><span class="tag calc">рассчитано</span></td><td>Сидерический период 58,6462 сут, фаза привязана к перигелию.</td></tr>
+      <tr><td>Прецессия перигелия ОТО</td><td><span class="tag calc">рассчитано</span></td><td>Δφ = 6πGM/(c²a(1−e²)). То же значение 42,98″ даёт интегратор Studio с поправкой 1PN (тест <code>relativity_advances_mercury_perihelion</code> в <code>nbody.rs</code>). На анимации её можно усилить до 10⁶ раз.</td></tr>
+      <tr><td>Карта температуры</td><td><span class="tag calc">рассчитано</span></td><td>Одномерная теплопроводность для 36 долгот × 9 широт, граница — баланс излучения.</td></tr>
+      <tr><td>Прецессия от других планет, 532″</td><td><span class="tag styl">не моделируется</span></td><td>Показана числом, на анимации только вклад ОТО.</td></tr>
+      <tr><td>Размеры Солнца и Меркурия, свечение Солнца</td><td><span class="tag styl">стилизация</span></td><td>Увеличены, чтобы шар был виден на орбите.</td></tr>
+      <tr><td>Привязка текстуры к долготам, постоянные свойства реголита</td><td><span class="tag styl">приближение</span></td><td>Центр текстуры принят за 0°. Теплоёмкость и проводимость не зависят от температуры.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section>
+  <h2>Как улучшить</h2>
+  <ol>
+    <li>Добавить вековые возмущения от Венеры, Земли и Юпитера из интегратора <code>nbody.rs</code>, чтобы розетка показывала все 574″. <em>Проверка: сумма вкладов даёт 574 ± 1″ за столетие, вклад ОТО остаётся 42,98″.</em></li>
+    <li>Сделать теплоёмкость и проводимость реголита функциями температуры (k = k₀ + BT³, модель Vasavada 1999). <em>Проверка: ночная температура на экваторе выходит на 100 ± 10 K, как в измерениях MESSENGER и наземных радионаблюдениях.</em></li>
+    <li>Учесть наклон оси 0,034° и рельеф полярных кратеров. <em>Проверка: в постоянно затенённых кратерах у полюсов температура держится ниже 110 K, где возможен водяной лёд.</em></li>
+    <li>Взять из <code>horizons.rs</code> точные эфемериды на выбранную дату. <em>Проверка: положение в сцене расходится с JPL Horizons меньше чем на 0,001 а. е.</em></li>
+    <li>Привязать текстуру к сетке IAU, где 20° з. д. проходит через кратер Хун Кал. <em>Проверка: Хун Кал на шаре стоит на 20° з. д. с точностью до 1°.</em></li>
+  </ol>
+</section>
+
+<footer>
+  Текстура Меркурия: <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a>, CC BY 4.0, по снимкам MESSENGER (NASA/JHUAPL). GM Солнца и Меркурия из <code>crates/harness_ide/src/solar</code>. three.js 0.160, KaTeX 0.16.11. Параметры: <code>planet-data/mercury/params.json</code>.
+</footer>
+</div>
+
+<div class="tip" id="tip"></div>
+<script>/* back link: in the artifact the overview page is index.html */
+if (!/^(127\.0\.0\.1|localhost)$/.test(location.hostname) && location.protocol !== 'file:') document.querySelectorAll('a[href="project-overview.html"]').forEach((a) => a.href = 'index.html');</script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script type="module" src="planet-mercury.js"></script>
+</body>
+</html>

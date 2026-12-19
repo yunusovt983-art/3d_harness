@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Harness 3D — изделие важнее машины</title>
+  <meta name="description" content="Презентация движка Harness 3D: один инвариант изделия, доказательная история, перенос на другую машину и границы прототипа.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:title" content="Harness 3D — изделие важнее машины">
+  <meta property="og:description" content="Rust-движок, который хранит проект, историю решений и экономику, пока принтеры, профили и расчёты меняются.">
+  <meta property="og:url" content="https://yunusovt983-art.github.io/3d_harness/">
+  <meta property="og:image" content="https://yunusovt983-art.github.io/3d_harness/engine/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Harness 3D — презентация движка: изделие важнее машины.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Harness 3D — изделие важнее машины">
+  <meta name="twitter:description" content="Rust-движок, который хранит проект, историю решений и экономику, пока принтеры, профили и расчёты меняются.">
+  <meta name="twitter:image" content="https://yunusovt983-art.github.io/3d_harness/engine/og.jpg">
+  <link rel="canonical" href="https://yunusovt983-art.github.io/3d_harness/">
+  <meta name="theme-color" content="#0d0b13">
+  <link rel="icon" href="engine/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&amp;family=Onest:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="engine/engine.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+  <a class="skip-link" href="#problem">Перейти к содержанию</a>
+
+  <header class="topbar">
+    <a class="brand" href="#cover" aria-label="Harness 3D — на первый слайд">
+      <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+        <path d="M16 3.5 27 9.8v12.4L16 28.5 5 22.2V9.8L16 3.5Z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M5 9.8 16 16l11-6.2M16 16v12.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M16 3.5 5 9.8v4.6l11 6.4 11-6.4V9.8L16 3.5Z" fill="currentColor" fill-opacity=".18"/>
+      </svg>
+      <span class="brand__text"><b>HARNESS 3D</b><small>engine dossier</small></span>
+    </a>
+
+    <div class="topbar__now" aria-live="polite" aria-atomic="true">
+      <span class="topbar__num" id="topbar-num">01 / 10</span>
+      <span class="topbar__title" id="topbar-title">Обложка</span>
+    </div>
+
+    <div class="topbar__actions">
+      <button class="topbar__btn" id="toc-open" type="button" aria-haspopup="dialog" aria-controls="toc">
+        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 5h14M3 10h14M3 15h9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <span>Содержание</span>
+      </button>
+      <button class="topbar__btn topbar__btn--wide" id="fs-toggle" type="button" aria-label="Открыть во весь экран">
+        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M7.5 3.5h-4v4M12.5 3.5h4v4M7.5 16.5h-4v-4M12.5 16.5h4v-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Во весь экран</span>
+      </button>
+      <a class="topbar__link" href="https://github.com/yunusovt983-art/3d_harness" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <div class="progress" aria-hidden="true"><i id="progress-bar"></i></div>
+
+  <nav class="rail" aria-label="Слайды презентации">
+    <a href="#cover" data-label="Обложка" aria-label="Слайд 1: Обложка"></a>
+    <a href="#problem" data-label="Разрыв" aria-label="Слайд 2: Разрыв"></a>
+    <a href="#invariant" data-label="Инвариант" aria-label="Слайд 3: Инвариант"></a>
+    <a href="#architecture" data-label="Архитектура" aria-label="Слайд 4: Архитектура"></a>
+    <a href="#production" data-label="Производство" aria-label="Слайд 5: Производственный контур"></a>
+    <a href="#evidence" data-label="Доказательства" aria-label="Слайд 6: Контур доказательств"></a>
+    <a href="#portability" data-label="Перенос A → B" aria-label="Слайд 7: Перенос на машину B"></a>
+    <a href="#decision" data-label="Решение" aria-label="Слайд 8: Решение"></a>
+    <a href="#horizon" data-label="Горизонт" aria-label="Слайд 9: Горизонт"></a>
+    <a href="#limits" data-label="Границы" aria-label="Слайд 10: Границы прототипа"></a>
+  </nav>
+
+  <main id="deck">
+
+    <!-- 01 · COVER -->
+    <section class="slide slide--cover theme-dark" id="cover" data-title="Обложка" aria-labelledby="cover-title">
+      <div class="slide__inner cover">
+        <div class="cover__copy">
+          <p class="eyebrow"><span class="eyebrow__n">01</span> Harness 3D · презентация движка</p>
+          <h1 id="cover-title"><span>Изделие</span><span>важнее</span><span class="hero-accent">машины.</span></h1>
+          <p class="lead">Rust-движок, который хранит проект, историю решений и экономику, пока принтеры, профили и расчёты меняются.</p>
+          <div class="hero-actions">
+            <a class="btn btn--bright" href="#problem">Смотреть презентацию
+              <svg viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M9 3v11M4.5 9.5 9 14l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+            <a class="btn btn--ghost" href="project-overview.html">Подробный обзор <span aria-hidden="true">→</span></a>
+          </div>
+          <dl class="hero-stats">
+            <div><dt>крейтов в workspace</dt><dd>16</dd></div>
+            <div><dt>вариантов события</dt><dd>40</dd></div>
+            <div><dt>полей в History</dt><dd>22</dd></div>
+            <div><dt>unsafe_code</dt><dd><code>forbid</code></dd></div>
+          </dl>
+        </div>
+
+        <div class="hero-visual">
+          <div class="hero-rings" aria-hidden="true"><i></i><i></i><i></i></div>
+          <figure class="hero-frame">
+            <div class="hero-frame__bar">
+              <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span>harness3d.html · локальный прототип</span>
+              <span class="hero-frame__live">local</span>
+            </div>
+            <div class="hero-frame__screen">
+              <img src="engine/hero.webp" width="1040" height="726" alt="Скриншот локального прототипа Harness 3D: основание столика, слой 180/180 и экономика одной продажи." fetchpriority="high">
+            </div>
+            <figcaption>Основание столика · слой 180/180 · смета одной продажи</figcaption>
+          </figure>
+          <div class="hero-tag hero-tag--one"><span>H3D1</span><b>план · смета · SHA-256</b></div>
+          <div class="hero-tag hero-tag--two"><span>History</span><b>replay из событий</b></div>
+        </div>
+      </div>
+      <p class="cover__meta"><span>Срез <code>29e6e89</code> · 19 декабря 2026</span><span>10 экранов · листайте <kbd>→</kbd> или прокруткой</span></p>
+    </section>
+
+    <!-- 02 · PROBLEM -->
+    <section class="slide" id="problem" data-title="Разрыв" aria-labelledby="problem-title">
+      <div class="slide__inner">
+        <p class="eyebrow"><span class="eyebrow__n">02</span> Разрыв</p>
+        <h2 id="problem-title">Файл переезжает.<br>Решение — нет.</h2>
+        <p class="lead">STL не помнит, почему выбрали скорость, сколько стоила партия и чем закончилась прошлая попытка. Без этих связей новый принтер запускает производство заново.</p>
+
+        <div class="problem-grid">
+          <article class="artifact-card">
+            <p class="micro">Что переживает переезд</p>
+            <div class="artifact-card__glyph">STL</div>
+            <p class="artifact-card__label">треугольники · геометрия · миллиметры</p>
+            <p class="artifact-card__note">Этого достаточно, чтобы открыть деталь. Недостаточно, чтобы повторить производство.</p>
+          </article>
+
+          <div class="losses">
+            <p class="micro">Что должно было переехать вместе с деталью</p>
+            <div class="loss-grid">
+              <article class="loss">
+                <span class="loss__no">01</span>
+                <h3>Причина решения</h3>
+                <p>Почему профиль, скорость и заполнение были именно такими.</p>
+              </article>
+              <article class="loss">
+                <span class="loss__no">02</span>
+                <h3>История попыток</h3>
+                <p>Что печатали, что сломалось и что измерили после.</p>
+              </article>
+              <article class="loss">
+                <span class="loss__no">03</span>
+                <h3>Цена серии</h3>
+                <p>Себестоимость, комиссия, валюта и условия продажи.</p>
+              </article>
+              <article class="loss">
+                <span class="loss__no">04</span>
+                <h3>Границы доверия</h3>
+                <p>Какая ревизия проверена и к ней ли относится предложение AI.</p>
+              </article>
+            </div>
+            <p class="problem-punch">Остаётся геометрия.<br><span>Теряется производство.</span></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 · INVARIANT -->
+    <section class="slide theme-lilac" id="invariant" data-title="Инвариант" aria-labelledby="invariant-title">
+      <div class="slide__inner">
+        <p class="eyebrow"><span class="eyebrow__n">03</span> Инвариант</p>
+        <h2 id="invariant-title">Одна ревизия.<br>Два исполнения.<br>Тот же смысл.</h2>
+        <p class="lead">При смене машины меняется исполнение, а не изделие. Эта граница проходит через данные и типы.</p>
+
+        <div class="invariance">
+          <article class="product-anchor">
+            <div class="product-anchor__title">
+              <p class="micro">Остаётся с изделием</p>
+              <h3>Одна ревизия</h3>
+            </div>
+            <div class="product-anchor__tags">
+              <span>STL</span><span>состав</span><span>история решений</span><span>условия продажи</span><span>правила AI</span>
+            </div>
+            <code>revision</code>
+          </article>
+
+          <div class="fork" aria-hidden="true">
+            <svg viewBox="0 0 1000 84" preserveAspectRatio="none" focusable="false">
+              <path d="M500 0v22M500 22H250v62M500 22h250v62"/>
+            </svg>
+          </div>
+
+          <div class="machines">
+            <article class="machine-card machine-card--a">
+              <header class="machine-card__head">
+                <span class="machine-id">A</span>
+                <div><h3>Профиль машины A</h3><p>офлайн-симулятор</p></div>
+              </header>
+              <ol class="machine-flow">
+                <li><span>профиль</span><code>Profile A</code></li>
+                <li><span>план</span><code>plan_key A</code></li>
+                <li><span>результат</span><code>время · масса · смета</code></li>
+              </ol>
+            </article>
+            <article class="machine-card machine-card--b">
+              <header class="machine-card__head">
+                <span class="machine-id">B</span>
+                <div><h3>Профиль машины B</h3><p>другой адаптер</p></div>
+              </header>
+              <ol class="machine-flow">
+                <li><span>профиль</span><code>Profile B</code></li>
+                <li><span>план</span><code>plan_key B</code></li>
+                <li><span>результат</span><code>время · масса · смета</code></li>
+              </ol>
+            </article>
+          </div>
+
+          <div class="invariance__foot">
+            <p><i class="dot dot--keep"></i><strong>Сохраняется:</strong> STL · ревизия · история решений · условия продажи</p>
+            <p><i class="dot dot--calc"></i><strong>Пересчитывается:</strong> профиль · plan_key · quote_key · время · масса · смета</p>
+          </div>
+        </div>
+        <p class="source-note">Контракт проверяется тестом <code>variants::portable</code>: ревизия та же, <code>plan_key</code> — новый.</p>
+      </div>
+    </section>
+
+    <!-- 04 · ARCHITECTURE -->
+    <section class="slide" id="architecture" data-title="Архитектура" aria-labelledby="architecture-title">
+      <div class="slide__inner">
+        <p class="eyebrow"><span class="eyebrow__n">04</span> Архитектура</p>
+        <h2 id="architecture-title">Границы видны<br>в самом коде.</h2>
+        <p class="lead">16 крейтов Cargo workspace. У каждого — своя ответственность; оболочки не диктуют предметные правила.</p>
+
+        <div class="arch-card" role="group" aria-label="Карта ответственности крейтов">
+          <div class="layer">
+            <p class="layer__label">Оболочки</p>
+            <div class="crates">
+              <span class="crate"><b>harness_ide</b><small>GPUI · macOS</small></span>
+              <span class="crate"><b>harness_web</b><small>WASM</small></span>
+              <span class="crate"><b>magnetosphere_web</b><small>web</small></span>
+            </div>
+          </div>
+          <div class="layer">
+            <p class="layer__label">Координация</p>
+            <div class="crates">
+              <span class="crate crate--wide"><b>harness3d</b><small>API · CLI · журнал партии · сквозные тесты</small></span>
+            </div>
+          </div>
+          <div class="layer">
+            <p class="layer__label">Предметные крейты</p>
+            <div class="crates">
+              <span class="crate"><b>print_profile</b><small>ограничения</small></span>
+              <span class="crate"><b>toolpath</b><small>Job</small></span>
+              <span class="crate"><b>slicer</b><small>слои</small></span>
+              <span class="crate"><b>gcode</b><small>fragment</small></span>
+              <span class="crate"><b>print_cost</b><small>экономика</small></span>
+              <span class="crate"><b>ai_review</b><small>Proposal</small></span>
+              <span class="crate"><b>product_doc</b><small>Automerge</small></span>
+            </div>
+          </div>
+          <div class="layer">
+            <p class="layer__label">Математика и инструменты</p>
+            <div class="crates">
+              <span class="crate"><b>math_physics</b><small>решатели</small></span>
+              <span class="crate"><b>math_tex</b><small>TeX → Rust</small></span>
+              <span class="crate"><b>ast_metrics</b><small>AST</small></span>
+            </div>
+          </div>
+          <div class="layer">
+            <p class="layer__label">Платформа</p>
+            <div class="crates">
+              <span class="crate"><b>gpu_surface</b><small>Metal</small></span>
+              <span class="crate"><b>studio_webview</b><small>WebKit</small></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="proof-stats" role="group" aria-label="Срез по исходникам">
+          <div><strong>16</strong><span>крейтов в workspace</span></div>
+          <div><strong>119 783</strong><span>строк в <code>crates/**/*.rs</code></span></div>
+          <div><strong>788</strong><span>атрибутов <code>#[test]</code></span></div>
+          <div><strong><code>forbid</code></strong><span>workspace lint <code>unsafe_code</code></span></div>
+        </div>
+        <p class="source-note">Источник: <code>Cargo.toml</code> и <code>cargo metadata --locked --no-deps</code>. Карта ответственности — не граф вызовов и не диаграмма зависимостей.</p>
+      </div>
+    </section>
+
+    <!-- 05 · PRODUCTION -->
+    <section class="slide" id="production" data-title="Производственный контур" aria-labelledby="production-title">
+      <div class="slide__inner">
+        <p class="eyebrow"><span class="eyebrow__n">05</span> Производственный контур</p>
+        <h2 id="production-title">Геометрия, траектория и деньги — <span class="ink-accent">раздельно.</span></h2>
+        <p class="lead">Каждый шаг оставляет проверяемый результат. Цена меняет смету, а не пути. Профиль меняет план — и только потом всё остальное.</p>
+
+        <ol class="flow" aria-label="Путь от профиля до цены">
+          <li>
+            <span class="flow__code">print_profile</span>
+            <h3>Проверить границы</h3>
+            <p><code>Profile::check</code>: bed, nozzle, filament, layer, speed, infill и max_flow. До расчёта — не после.</p>
+          </li>
+          <li>
+            <span class="flow__code">slicer → toolpath::Job</span>
+            <h3>Нарезать и спланировать</h3>
+            <p>Сечения, контуры, заполнение, слои, движения, время XY и длина нити.</p>
+          </li>
+          <li>
+            <span class="flow__code">gcode::fragment</span>
+            <h3>Отдать фрагмент</h3>
+            <p>Абсолютные XYZ и относительная подача нити. Это материал для анализа, не программа для станка.</p>
+          </li>
+          <li>
+            <span class="flow__code">print_cost</span>
+            <h3>Посчитать продажу</h3>
+            <p><code>Costs::estimate</code>: материал, машинное время, брак, работа, комплектующие, доставка, комиссия.</p>
+          </li>
+        </ol>
+
+        <div class="calc-grid">
+          <article class="formula-card">
+            <p class="micro">объём и масса</p>
+            <code>V = L<sub>xy</sub> × d<sub>nozzle</sub> × h<sub>layer</sub></code>
+            <code>m = V × ρ / 1 000 000</code>
+          </article>
+          <article class="formula-card">
+            <p class="micro">затраты и безубыточность</p>
+            <code>cost = (m·kg_price + h·hourly) / (1 − scrap) + labor + parts + packing + delivery</code>
+            <code>breakeven = cost / (1 − commission)</code>
+          </article>
+        </div>
+
+        <div class="boundary-note">
+          <span class="boundary-note__tag">Принцип</span>
+          <p>Одна и та же смета строится для выбранного <code>PreparedJob</code>. Поменялась комиссия — меняется смета. Поменялся профиль — нужен новый план.</p>
+        </div>
+        <p class="source-note">Упрощённые формулы и допущения — в <code>README.md</code> движка и исходниках <code>print_cost</code>.</p>
+      </div>
+    </section>
+
+    <!-- 06 · EVIDENCE -->
+    <section class="slide theme-dark" id="evidence" data-title="Контур доказательств" aria-labelledby="evidence-title">
+      <div class="slide__inner">
+        <p class="eyebrow"><span class="eyebrow__n">06</span> Контур доказательств</p>
+        <h2 id="evidence-title">Состояние нельзя дописать<br>в обход журнала.</h2>
+        <p class="lead">История — агрегат, а не список логов. Новый факт входит событием, проходит проверки и только потом меняет состояние.</p>
+
+        <div class="evidence-grid">
+          <article class="ledger">
+            <div class="ledger__top"><span class="micro">Event spine</span><span class="micro">crates/harness3d/src/pilot.rs</span></div>
+            <div class="spine">
+              <div class="spine-node">
+                <span class="spine-node__name">Event</span>
+                <span class="spine-node__meta">40 вариантов</span>
+              </div>
+              <span class="spine-arrow" aria-hidden="true">→</span>
+              <div class="spine-node">
+                <span class="spine-node__name">apply_record</span>
+                <span class="spine-node__meta">проверки · нормализация</span>
+              </div>
+              <span class="spine-arrow" aria-hidden="true">→</span>
+              <div class="spine-node">
+                <span class="spine-node__name">apply_event</span>
+                <span class="spine-node__meta">исчерпывающий match</span>
+              </div>
+              <span class="spine-arrow" aria-hidden="true">→</span>
+              <div class="spine-node spine-node--history">
+                <span class="spine-node__name">History</span>
+                <span class="spine-node__meta">22 поля · replay</span>
+              </div>
+            </div>
+            <p class="ledger__foot">Из этого состояния читают <code>Workspace</code>, отчёт и следующий шаг. Штатный путь изменения — событие.</p>
+            <a class="ledger__link" href="project-overview.html#crates">Архитектура и крейты <span aria-hidden="true">→</span></a>
+          </article>
+
+          <div class="evidence-side">
+            <article class="evidence-card">
+              <p class="micro">H3D1 · package</p>
+              <h3>Пакет проверяет себя сам</h3>
+              <p><code>magic · manifest JSON · STL · simulation · SHA-256</code>. <code>Package::open</code> заново пересчитывает план, размещение, смету и G-code.</p>
+            </article>
+            <article class="evidence-card">
+              <p class="micro">.h3d-proof · authority</p>
+              <h3>Право писать — снаружи</h3>
+              <p>Локальная квитанция хранит <code>writer</code>, <code>confirmed</code>, <code>pending</code>. Только <code>Verified</code> даёт право записи. Экспортированная копия остаётся <code>Snapshot</code>.</p>
+            </article>
+            <article class="evidence-card evidence-card--chips">
+              <p class="micro">Integrity</p>
+              <div class="chips"><code>Unknown</code><code>Mismatch</code><code>Pending</code><code>Verified</code><code>Snapshot</code></div>
+            </article>
+          </div>
+        </div>
+
+        <blockquote class="evidence-quote">
+          <p>SHA-256 обнаруживает порчу, <em>но не удостоверяет</em> автора или оператора.</p>
+          <cite><code>crates/harness3d/src/package.rs</code></cite>
+        </blockquote>
+      </div>
+    </section>
+
+    <!-- 07 · PORTABILITY -->
+    <section class="slide" id="portability" data-title="Перенос A → B" aria-labelledby="portability-title">
+      <div class="slide__inner">
+        <p class="eyebrow"><span class="eyebrow__n">07</span> Перенос на машину B</p>
+        <h2 id="portability-title">Перенос — это пересчёт,<br>а не копия.</h2>
+        <p class="lead">H3D1 открывается на другой машине. Но печатать можно только новый план, проверенный под её профиль.</p>
+
+        <div class="transfer-grid">
+          <div class="transfer-steps">
+            <article class="tstep">
+              <span class="tstep__n">01</span>
+              <div><code>Package::open</code><h3>Проверить пакет</h3><p>SHA-256, затем заново план, размещение, смета и G-code. Файл не получает доверия на слово.</p></div>
+            </article>
+            <article class="tstep">
+              <span class="tstep__n">02</span>
+              <div><code>Machine::profile</code><h3>Сопоставить машину</h3><p>bed, nozzle, max_flow. Несовпадение сопла останавливает перенос кодом <code>NOZZLE</code>.</p></div>
+            </article>
+            <article class="tstep">
+              <span class="tstep__n">03</span>
+              <div><code>PreparedJob::with_grid</code><h3>Построить план B</h3><p>Новый <code>plan_key</code>. STL и <code>revision</code> остаются теми же байтами и смыслом.</p></div>
+            </article>
+            <article class="tstep">
+              <span class="tstep__n">04</span>
+              <div><code>Package B</code><h3>Начать партию B</h3><p>Новый <code>quote_key</code> и новая ставка. Свидетельства A не переиспользуются: нужны свои попытки и замеры.</p></div>
+            </article>
+          </div>
+
+          <aside class="transfer-rules" aria-label="Правила переноса на машину B">
+            <p class="micro">Что происходит с данными</p>
+            <dl>
+              <div class="transfer-rule transfer-rule--keep"><dt>сохраняется</dt><dd><code>STL</code> · <code>revision</code> · история решений</dd></div>
+              <div class="transfer-rule transfer-rule--calc"><dt>пересчитывается</dt><dd><code>profile</code> · <code>plan_key</code> · <code>quote_key</code> · время · смета</dd></div>
+              <div class="transfer-rule transfer-rule--drop"><dt>не переносится</dt><dd>одобрения, замеры и прогноз цикла A</dd></div>
+            </dl>
+            <div class="transfer-alert">
+              <code>physical_transfer_proven = false</code>
+              <p>Офлайн-симуляторы A и B не доказывают физический перенос. Это следующий эксперимент, а не зелёная галочка.</p>
+            </div>
+            <p class="source-note">Тест <code>portable</code> проверяет равенство STL и ревизии и различие <code>plan_key</code>.</p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- 08 · DECISION -->
+    <section class="slide theme-warm" id="decision" data-title="Решение" aria-labelledby="decision-title">
+      <div class="slide__inner">
+        <p class="eyebrow"><span class="eyebrow__n">08</span> Решение</p>
+        <h2 id="decision-title">AI предлагает. Rust проверяет.<br><span class="ink-accent">Оператор решает.</span></h2>
+        <p class="lead">Предложение — не команда. Оно становится вариантом только после проверки формата, пересчёта и явного выбора.</p>
+
+        <div class="decision-grid">
+          <div class="decision-path">
+            <article class="dstep">
+              <span class="dstep__n">01</span>
+              <div>
+                <p class="micro">Предложение</p>
+                <pre class="mini-code"><code>{
+  "version": 1,
+  "speed": 30,
+  "reason": "Сравнить качество поверхности"
+}</code></pre>
+                <p class="dstep__note">Ручной JSON. Неизвестные поля отклоняет <code>serde</code>.</p>
+              </div>
+            </article>
+            <article class="dstep">
+              <span class="dstep__n">02</span>
+              <div>
+                <p class="micro">Валидатор</p>
+                <h3>У предложения должны быть границы</h3>
+                <p><code>version = 1</code> · причина непустая и ≤ 512 байт · <code>speed</code> в [50%, 100%) от текущей · профиль снова проходит <code>Profile::check</code>.</p>
+              </div>
+            </article>
+            <article class="dstep">
+              <span class="dstep__n">03</span>
+              <div>
+                <p class="micro">Кандидат B</p>
+                <h3>A остаётся выбранным</h3>
+                <p><code>PrintSession::propose</code> строит новый <code>PreparedJob</code>. Ошибка или <code>cancel()</code> удаляют B. A при этом не меняется.</p>
+              </div>
+            </article>
+            <article class="dstep">
+              <span class="dstep__n">04</span>
+              <div>
+                <p class="micro">Решение оператора</p>
+                <h3>Свежий контекст или отказ</h3>
+                <p><code>ReviewKey</code> связывает правило, ревизию, пару <code>quote_key</code> и причину. Данные изменились — <code>STALE_REVIEW</code>. Только затем <code>Choice::B</code> заменяет выбранное задание.</p>
+              </div>
+            </article>
+          </div>
+
+          <aside class="decision-quote" aria-label="Границы проверки предложения">
+            <span class="decision-quote__mark" aria-hidden="true">“</span>
+            <p>Проверка формата<br>не доказывает<br>технологическую<br>пригодность.</p>
+            <cite>DESIGN.md · Интеграция AI</cite>
+            <div class="decision-quote__foot">
+              <span class="chip chip--accent">ai_review — валидатор, не модель</span>
+              <p>В репозитории нет обученной модели, которая принимает решение. Есть проверяемый вход и запись выбора.</p>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- 09 · HORIZON -->
+    <section class="slide" id="horizon" data-title="Горизонт" aria-labelledby="horizon-title">
+      <div class="slide__inner">
+        <p class="eyebrow"><span class="eyebrow__n">09</span> Горизонт</p>
+        <h2 id="horizon-title">Один workspace.<br>Не один сценарий.</h2>
+        <p class="lead">Производственный контур — основа. Рядом живут Studio, математическое ядро, браузерные миры и инженерные стенды.</p>
+
+        <div class="worlds">
+          <a class="world" href="project-overview.html#objects">
+            <figure class="world__media"><img src="overview-img/em01-stand.jpg" width="1100" height="687" alt="Учебный электродвигатель ЭМ-01: разнесённые детали и подписи" loading="lazy"></figure>
+            <div class="world__copy">
+              <span class="world__tag">Studio · GPUI</span>
+              <h3>Нативная мастерская</h3>
+              <p>Окно GPUI: слои, виртуальная симуляция, сцены и камера. На macOS.</p>
+              <span class="world__link">Открыть 3D-объекты <span aria-hidden="true">→</span></span>
+            </div>
+          </a>
+          <a class="world" href="city-newyork.html">
+            <figure class="world__media"><img src="overview-img/city-newyork.jpg" width="1000" height="562" alt="Трёхмерная сцена Нью-Йорка с небоскрёбами и рекой" loading="lazy"></figure>
+            <div class="world__copy">
+              <span class="world__tag">Города · Web</span>
+              <h3>Город как сцена</h3>
+              <p>Процедурный Нью-Йорк: от космоса до улиц. Тот же язык сцен — для других городов.</p>
+              <span class="world__link">Открыть Нью-Йорк <span aria-hidden="true">→</span></span>
+            </div>
+          </a>
+          <a class="world" href="math.html">
+            <figure class="world__media"><img src="FSI-adaptive-gear.jpg" width="1600" height="1600" alt="Четыре визуализации механических расчётов: шестерня, поля и напряжения" loading="lazy"></figure>
+            <div class="world__copy">
+              <span class="world__tag">Математика · Rust</span>
+              <h3>Уравнения как код</h3>
+              <p><code>math_tex</code> компилирует TeX в Rust; <code>math_physics</code> считает тепло, упругость, поля и FSI.</p>
+              <span class="world__link">Открыть уравнения <span aria-hidden="true">→</span></span>
+            </div>
+          </a>
+          <a class="world" href="video-to-3d/index.html">
+            <figure class="world__media"><img src="overview-img/rd0410-stand.jpg" width="1100" height="702" alt="Цифровой стенд 11Б91 / РД-0410: параметрический макет двигателя и светящееся сопло" loading="lazy"></figure>
+            <div class="world__copy">
+              <span class="world__tag">Стенд · concept</span>
+              <h3>11Б91 / РД-0410</h3>
+              <p>Параметрический макет и 0-D-модель. Статус <code>concept_only</code> — граница указана на самой странице.</p>
+              <span class="world__link">Открыть стенд <span aria-hidden="true">→</span></span>
+            </div>
+          </a>
+        </div>
+        <p class="source-note">Витрины не равны сертификации: у каждой — свой статус и границы. <a href="project-overview.html">Подробный обзор проекта ↗</a> · <a href="galaxy.html">Галактика</a> · <a href="earth.html">Земля и атмосфера</a></p>
+      </div>
+    </section>
+
+    <!-- 10 · LIMITS -->
+    <section class="slide theme-dark" id="limits" data-title="Границы прототипа" aria-labelledby="limits-title">
+      <div class="slide__inner">
+        <p class="eyebrow"><span class="eyebrow__n">10</span> Границы прототипа</p>
+        <h2 id="limits-title">Это уже движок.<br>Это ещё не подключённый цех.</h2>
+        <p class="lead">Код и тесты дают одну картину. Физический перенос, реальные замеры и продажи — другую, пока не подтверждённую.</p>
+
+        <div class="status-grid">
+          <article class="status-card status-card--ok">
+            <p class="micro">Есть в коде</p>
+            <ul>
+              <li>Профиль → слои → путь → G-code → смета</li>
+              <li><code>Event</code> → <code>History</code> → H3D1 → <code>replay</code></li>
+              <li>Studio, WebAssembly, математическое ядро</li>
+            </ul>
+          </article>
+          <article class="status-card status-card--mid">
+            <p class="micro">Проверяется тестами</p>
+            <ul>
+              <li>16 крейтов · 119 783 строки Rust · 788 атрибутов <code>#[test]</code></li>
+              <li>Офлайн-симуляторы A/B, отказ <code>NOZZLE</code>, <code>STALE_REVIEW</code></li>
+              <li><code>unsafe_code = "forbid"</code> в workspace</li>
+            </ul>
+          </article>
+          <article class="status-card status-card--warn">
+            <p class="micro">Ещё не доказано</p>
+            <ul>
+              <li>Печать на реальной машине B и физический перенос</li>
+              <li>Контроллер, прошивка, автоматические замеры и продажи</li>
+              <li>AI здесь — валидатор предложения, не обученная модель</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="closing-row">
+          <div class="quickstart">
+            <p class="micro">Как проверяется движок</p>
+            <pre><code>cargo test --locked --workspace
+cargo run --release -- examples/table.stl examples/table.json</code></pre>
+            <p>Срез и проверки — в приватном репозитории движка. Здесь — только витрина.</p>
+          </div>
+          <div class="closing-links">
+            <p class="micro">Дальше</p>
+            <a href="project-overview.html">Подробный обзор проекта <span aria-hidden="true">→</span></a>
+            <a href="project-overview.html#crates">Крейты и архитектура <span aria-hidden="true">→</span></a>
+            <a href="#cover">Наверх к обложке <span aria-hidden="true">↑</span></a>
+            <a href="https://github.com/yunusovt983-art/3d_harness" target="_blank" rel="noopener">Репозиторий сайта <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+
+        <footer class="colophon">
+          <span>Harness 3D · срез <code>29e6e89</code> · 19.12.2026</span>
+          <span>Цифры: <code>crates/</code>, <code>Cargo.toml</code>. Страница — витрина, а не нормативный источник.</span>
+        </footer>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="deckbar" role="group" aria-label="Навигация по слайдам">
+    <button class="deckbar__btn" id="deck-prev" type="button" aria-label="Предыдущий слайд">
+      <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="m12.5 4.5-5.5 5.5 5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <span class="deckbar__pos" id="deck-pos" aria-live="polite">01 / 10</span>
+    <button class="deckbar__btn" id="deck-next" type="button" aria-label="Следующий слайд">
+      <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="m7.5 4.5 5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+
+  <dialog class="toc" id="toc" aria-labelledby="toc-title">
+    <div class="toc__top">
+      <div><p class="micro">Harness 3D · engine dossier</p><h2 id="toc-title">Содержание</h2></div>
+      <button class="toc__close" type="button" aria-label="Закрыть содержание" data-toc-close>
+        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="m5 5 10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <ol class="toc__list">
+      <li><a href="#cover"><span>01</span><div><b>Обложка</b><small>Изделие важнее машины</small></div></a></li>
+      <li><a href="#problem"><span>02</span><div><b>Разрыв</b><small>Файл переезжает. Решение — нет</small></div></a></li>
+      <li><a href="#invariant"><span>03</span><div><b>Инвариант</b><small>Одна ревизия. Два исполнения</small></div></a></li>
+      <li><a href="#architecture"><span>04</span><div><b>Архитектура</b><small>16 крейтов и их границы</small></div></a></li>
+      <li><a href="#production"><span>05</span><div><b>Производственный контур</b><small>Геометрия, путь, деньги</small></div></a></li>
+      <li><a href="#evidence"><span>06</span><div><b>Контур доказательств</b><small>Event → History → H3D1</small></div></a></li>
+      <li><a href="#portability"><span>07</span><div><b>Перенос на машину B</b><small>Пересчёт, а не копия</small></div></a></li>
+      <li><a href="#decision"><span>08</span><div><b>Решение</b><small>AI, Rust и оператор</small></div></a></li>
+      <li><a href="#horizon"><span>09</span><div><b>Горизонт</b><small>Studio, города, физика, стенд</small></div></a></li>
+      <li><a href="#limits"><span>10</span><div><b>Границы прототипа</b><small>Что доказано, а что нет</small></div></a></li>
+    </ol>
+    <p class="toc__hint"><kbd>←</kbd> <kbd>→</kbd> листать слайды · <kbd>F</kbd> во весь экран · <kbd>Esc</kbd> закрыть</p>
+  </dialog>
+
+  <noscript>
+    <p class="noscript">Слайды доступны и без JavaScript — прокручивайте страницу. Навигация стрелками и оглавление требуют JavaScript.</p>
+  </noscript>
+
+  <script src="engine/engine.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Буэнос-Айрес в 3D</title>
+<meta name="claude:search" content="Трёхмерный Буэнос-Айрес: зум с орбиты Земли к устью Ла-Платы и до кварталов у Обелиска, облёт Обелиска и пролёт дрона к пентхаусу на башнях El Faro. Рельеф, снимки Sentinel-2 и Blue Marble, здания и улицы OpenStreetMap, небо с рассеянием и дымкой. Похоже на Google Earth, с честными подписями: где данные, а где реконструкция.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f8fc,#0c1724);--ink:light-dark(#10233a,#e9f1fa);--muted:light-dark(#4d6178,#9fb3c8);--line:light-dark(#cddbea,#22364d);--card:light-dark(#ffffff,#122236);--sky:#75aadb;--sun:#f6b40e;--deep:#0c1724}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:'Barlow Condensed',Barlow,sans-serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:10px}
+a{color:inherit;text-underline-offset:3px}
+#stage{position:relative;height:min(82vh,860px);min-height:460px;background:#000;color:#fff;overflow:hidden}
+#view{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lbl{position:absolute;left:0;top:0;white-space:nowrap;font:500 14px Barlow,sans-serif;color:#fff;text-shadow:0 1px 3px #000,0 0 8px #0009;transition:opacity .3s;margin:-10px 0 0 8px}
+.lbl::before{content:'';position:absolute;left:-8px;top:8px;width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px #0008}
+.lbl.big{font:600 22px 'Barlow Condensed',sans-serif;letter-spacing:.02em}.lbl.big::before,.lbl.sea::before{display:none}
+.lbl.sea{font-style:italic;color:#cfe6ff}.lbl.city{font:600 19px 'Barlow Condensed',sans-serif}
+.lbl.key{color:#ffe08a;font-weight:600}.lbl.key::before{background:var(--sun)}
+#hud{position:absolute;left:16px;top:14px;right:16px;display:flex;justify-content:space-between;gap:12px;pointer-events:none;flex-wrap:wrap}
+#hud h1{color:#fff;text-shadow:0 2px 12px #0008}
+#hud p{margin:4px 0 0;font-size:14px;color:#dbe8f5;text-shadow:0 1px 4px #000}
+#status{font-size:15px;color:#fff}
+#bar{position:absolute;left:0;right:0;bottom:0;padding:14px 16px 16px;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;background:linear-gradient(transparent,#000c)}
+button{font:500 15px Barlow,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid #ffffff40;background:#0c1724cc;color:#fff;cursor:pointer}
+button:hover{background:#1b3554}button:focus-visible,input:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+button.main{background:var(--sun);color:#1a1300;border-color:var(--sun);font-weight:600}
+label.ctl{display:flex;align-items:center;gap:8px;font-size:14px;color:#e7f0f9;min-height:44px}
+input[type=range]{accent-color:var(--sun);width:130px}
+input[type=checkbox]{accent-color:var(--sun);width:20px;height:20px}
+.spacer{flex:1}
+#alt{font:14px Barlow,sans-serif;color:#cfe0f0}
+.embed #hud p,.embed #bar,.embed .page{display:none}.embed #stage{height:100vh;min-height:0}
+html:not(.ready) #bar button{opacity:.5;pointer-events:none}
+.page{max-width:1240px;margin:0 auto;padding:44px 20px 64px;display:flex;flex-direction:column;gap:48px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px}
+.box h3{font:600 22px 'Barlow Condensed',sans-serif;margin:0 0 10px}
+.box ul{margin:0;padding-left:18px}.box li{margin:6px 0}
+.data h3{color:light-dark(#1d5d94,#8cc3f2)}.rec h3{color:light-dark(#8a5d00,#f6c64a)}
+.lead{max-width:68ch;color:var(--muted);margin:0 0 18px}
+#checks{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px}
+#checks li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+#checks b{font-weight:600}#checks span{color:var(--muted);font-size:15px}
+#checks .pass b{color:light-dark(#17703a,#6fd49a)}#checks .warn b{color:light-dark(#8a5d00,#f6c64a)}#checks .ok b{color:light-dark(#b3261e,#ff8a80)}
+.band{background:var(--deep);color:#e9f1fa;padding:28px 0}
+.band .page{padding-top:0;padding-bottom:0}
+#nums{font-size:15px;color:var(--muted)}
+.src{font-size:15px;color:var(--muted)}.src li{margin:4px 0}
+@media(prefers-reduced-motion:reduce){.lbl{transition:none}}
+@media(max-width:600px){#stage{height:78vh}input[type=range]{width:100px}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="view" aria-label="Трёхмерная сцена Буэнос-Айреса"></canvas>
+  <div id="labels"></div>
+  <div id="hud">
+    <div><a class="h3d-home" href="project-overview.html" target="_top" style="pointer-events:auto;display:inline-block;margin:0 0 6px;font:500 13px/1.3 'IBM Plex Sans',system-ui,sans-serif;color:#fff;text-decoration:none;background:#16131cc8;border:1px solid #ffffff3a;border-radius:8px;padding:4px 10px">← Harness 3D</a><h1>Буэнос-Айрес</h1><p>Устье Ла-Платы, Обелиск, Авенида 9 де Хулио, Пуэрто-Мадеро</p></div>
+    <div><div id="status">Загрузка…</div><div id="alt"></div></div>
+  </div>
+  <div id="bar">
+    <button class="main" data-act="zoom">Из космоса к Обелиску</button>
+    <button data-act="obelisk">Облёт Обелиска</button>
+    <button data-act="obeliskNight">Обелиск ночью</button>
+    <button data-act="avenue">Пролёт по 9 де Хулио</button>
+    <button data-act="avenueNight">9 де Хулио ночью</button>
+    <button data-act="madero">Пролёт над Пуэрто-Мадеро</button>
+    <button data-act="maderoDawn">Мадеро на рассвете</button>
+    <button data-act="maderoNight">Мадеро ночью</button>
+    <button data-act="faro">Дрон к пентхаусу El Faro</button>
+    <button data-act="faroNight">El Faro ночью</button>
+    <button data-act="space">Обратно в космос</button>
+    <span class="spacer"></span>
+    <label class="ctl">Время <input id="hour" type="range" min="4" max="23.5" step="0.05" value="17.6" aria-label="Время суток, 18 декабря"><span id="hourOut"></span></label>
+    <label class="ctl">Дымка <input id="haze" type="range" min="0.3" max="5" step="0.1" value="1" aria-label="Плотность городской дымки"></label>
+    <label class="ctl"><input id="dataonly" type="checkbox"> Только данные</label>
+  </div>
+</div>
+
+<div class="page">
+  <section>
+    <h2>Что здесь из данных, а что реконструкция</h2>
+    <p class="lead">Мышь: перетаскивание — сдвиг, правая кнопка или Shift — поворот и наклон, колесо — высота. Переключатель «Только данные» скрывает всё процедурное и показывает исходные объёмы OSM на месте моделей.</p>
+    <div class="cols">
+      <div class="box data"><h3>Данные</h3><ul>
+        <li>Земля целиком — карта Solar System Scope (CC BY 4.0).</li>
+        <li>Регион ±4° × ±3° — NASA GIBS Blue Marble Next Generation.</li>
+        <li>Окрестности ±0,4° × ±0,3° — Copernicus Sentinel-2 L2A, 06.02.2026; вода выделена по цвету и гладкости снимка.</li>
+        <li>Город 4 × 4 км — план OpenFreeMap (OSM): улицы, парки, вода, контуры зданий; высоты render_height.</li>
+        <li>Рельеф в пределах города — изолинии GCBA через 1 м («Curvas de nivel», Ministerio de Infraestructura, 2013, CC BY 2.5 AR; точность в метаданных не указана). Сетку 512 × 512 (шаг около 31 м) мы интерполировали сами: треугольники по вершинам изолиний. Низина у реки (Пуэрто-Мадеро, Ретиро, Ла-Бока) лежит между линиями 2–4 м без пересечений, там берётся значение ближайшей изолинии. Дальше 1,5–2,5 км от линий (река, провинция) — Mapzen Terrain Tiles (Terrarium). В центре Terrarium выше изолиний в среднем на 7 м, до 25 м: он ловит крыши, а не землю.</li>
+        <li>Обелиск: высота 67,5 м и сторона основания 6,8 м — городской справочник buenosaires.gob.ar; положение — контур OSM.</li>
+        <li>Положение Солнца — расчёт на 18 декабря для 34,6° ю. ш.</li>
+      </ul></div>
+      <div class="box rec"><h3>Реконструкция</h3><ul>
+        <li>Фасады: окна, карнизы, витрины, стекло — процедурный шейдер, а не снимки.</li>
+        <li>Материалы крыш: битум, гравий, черепица, мембраны; чёрные баки и кондиционеры.</li>
+        <li>Обелиск: сужение до 3,5 м, вершина, окна, дверь с наличником, гранитный постамент, бронзовые доски, громоотвод, сигнальный огонь и ночная подсветка.</li>
+        <li>Площадь у Обелиска: светлое мощение по эллипсу 60×38 м, ограда, скамейки, прохожие. Форма площади условная; основание из OSM заменено постаментом и видно в режиме «только данные».</li>
+        <li>Пуэрто-Мадеро: контуры доков взяты из маски воды плана OSM, кирпичные доки — это здания OSM на западной набережной, парусники стоят на месте контуров OSM на воде (фрегат Сармьенто 87 м и корвет Уругвай 50 м). Puente de la Mujer стоит по координатам моста, а пролёт задают края воды. По этой основе реконструированы кирпичная кладка с арочными окнами и маркизами, 16 портовых кранов, набережные с кнехтами, фонарями и деревьями, понтон марины с 122 яхтами, такелаж кораблей, наклонная мачта и ванты моста, 160 прохожих. DEM над водой выровнен (доки на 1,5 м ниже набережных). Горб Terrarium южнее дока 1 оказался крышами: по изолиниям GCBA его нет, и срез больше не нужен.</li>
+        <li>9 де Хулио ночью (реконструкция): 120 двухрожковых фонарей высотой 11 м вдоль коридора Metrobus по всей длине проспекта с ореолами и пятнами света; у 36 автобусов фары, стоп-сигналы, янтарное табло маршрута и пятно фар на асфальте; 84 пассажира ждут на семи станциях. Кнопка «9 де Хулио ночью» ставит 21:00 и ведёт пролёт ниже (15–20 м) и медленнее.</li>
+        <li>El Faro ночью (реконструкция): квартиры по четыре окна, горит около 45 %, тёплый свет, синеватый отсвет телевизоров и тусклые окна за шторами; прожекторы у основания и холодная подсветка короны, светодиодная лента по кромке крыш, красные авиаогни на углах; светильники под навесами входов, фонари, подсветка деревьев и подводные огни бассейна-зеркала с пятнами света на площади; джакузи и гостиная пентхауса светятся. Кнопка «El Faro ночью» ставит 21:45 и запускает дрон.</li>
+        <li>Обелиск ночью (реконструкция): восемь прожекторов у углов постамента со световыми конусами, подсветка камня ярче внизу и у рёбер, мигающий огонь на вершине, пятна света под фонарями и на площади, ореолы фонарей, огни светофоров по фазе цикла, светильники под навесами станций Metrobus, фары и стоп-сигналы 1100 машин с пятнами света на асфальте. Кнопка «Обелиск ночью» ставит 21:30 и запускает облёт.</li>
+        <li>Пуэрто-Мадеро на рассвете (реконструкция): шесть слоёв утреннего тумана над доками; туман подсвечен солнцем, когда смотришь в его сторону. Стёкла вспыхивают отражением низкого солнца, над доками кружат 54 чайки, по докам 3 и 2 ходят четыре гребные лодки с гребцами и пенным следом. Кнопка «Мадеро на рассвете» ставит 6:06 (Солнце около 4°) и в конце разворачивает пролёт на восток, к восходу над Ла-Платой. Положение Солнца — расчёт, остальное условно.</li>
+        <li>Пуэрто-Мадеро ночью (реконструкция): огни набережных с ореолами и гирляндами у ресторанов, подсветка кирпичных фасадов снизу, светящиеся витрины, белая подсветка Puente de la Mujer и голубые огни под перилами, гирлянды по такелажу парусников, огни в каютах яхт, красные огни на стрелах кранов и на крышах зданий выше 70 м по OSM, дорожки отражений на воде, отблеск городского зарева на воде. Кнопка «Мадеро ночью» ставит 21:15 и ведёт пролёт ниже и медленнее.</li>
+        <li>Авенида 9 де Хулио: ось — середина между боковыми улицами OSM, прямая по 12 окнам; перекрёстки — поперечные улицы OSM. По этой основе реконструированы коридор Metrobus с двумя полосами и островом, 7 станций через 330 м, 36 автобусов с остановками, «зебры» на продольных проезжих частях и 181 светофор. Пролёт с юга на север обходит Обелиск дугой.</li>
+        <li>Фонари вдоль широких улиц в 700 м от Обелиска (шаг 34 м), карнизы и пояса у домов в радиусе 900 м.</li>
+        <li>Torres El Faro: положение и габариты 82×36 м — по контурам OSM в 45 м от координат башен; выступы перекрытий через этаж 2,95 м и стеклянные ограждения балконов; навесы входов, площадь с мощением, бассейн-зеркало, деревья в кадках, фонари, скамейки и прохожие; после пролёта дрона — непрерывный облёт выше соседних высоток. Белый фасад с ленточными окнами и балконами, переходы, открытая рама-корона. Пентхаус — комната за раздвижными дверьми, навес, сайдинг и светильники, ограждение по скруглённому краю, джакузи с подсветкой и душем, шезлонги, обеденная группа с зонтом, оливы и злаки, кровля с гравием, солнечными панелями и зенитным фонарём. Всё по кадрам из папки Penthouse, размеры оценочные, фототекстур нет.</li>
+        <li>Высоты 9–36 м для контуров с заглушкой 5 м.</li>
+        <li>Деревья в зелёных зонах плана, жакаранды; 1100 машин и такси с колёсами, фарами и стоп-сигналами.</li>
+        <li>Волны, цвет и блеск воды; атмосфера — модель однократного рассеяния.</li>
+      </ul></div>
+    </div>
+    <p id="nums"></p>
+  </section>
+
+  <section>
+    <h2>Как улучшить Буэнос-Айрес</h2>
+    <p class="lead">Каждый пункт проверяется по загруженным данным при открытии страницы: ✓ — выполнено, △ — работает, но на оценках или без источника.</p>
+    <ul id="checks"><li>Проверки появятся после загрузки сцены.</li></ul>
+  </section>
+
+  <section class="src">
+    <h2>Источники и лицензии</h2>
+    <ul>
+      <li>© OpenStreetMap contributors (ODbL 1.0), © OpenMapTiles, OpenFreeMap — контуры, высоты, улицы, план.</li>
+      <li>Contains modified Copernicus Sentinel data 2026, каталог Element 84 Earth Search.</li>
+      <li>NASA GIBS, Blue Marble Next Generation. Mapzen Terrain Tiles на AWS Open Data.</li>
+      <li>Solar System Scope, Earth day map, CC BY 4.0.</li>
+      <li>Подписи районов и достопримечательностей поставлены по приблизительным координатам.</li>
+      <li>Сборка данных: docs/city-data/ba/prep.py из crates/harness_ide/assets/globe.</li>
+    </ul>
+  </section>
+</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import('./city-ba.js?v=25').catch(e => { const s = document.getElementById('status'); s.textContent = 'Сцена не загрузилась: ' + e.message; console.error(e); });
+</script>
+<script>/* back link: in the artifact the overview page is index.html */
+if (!/^(127\.0\.0\.1|localhost)$/.test(location.hostname) && location.protocol !== 'file:') document.querySelectorAll('a[href="project-overview.html"]').forEach((a) => a.href = 'index.html');</script>
+<!-- Солнечные часы: то же время UTC, что на глобусе «Планета Земля» -->
+<script src="sun-clock.js?v=20261219" data-lat="-34.6037" data-lon="-58.3816" data-tz="-3" data-input="hour" data-kind="hour"></script>
+</body>
+</html>

@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Нептун — ветры, тёмное пятно, Тритон и открытие на кончике пера</title>
+<meta name="claude:search" content="Нептун в 3D: зональные ветры до ~1400–2000 км/ч по профилю Вояджера-2, Большое тёмное пятно 1989 года, ретроградный Тритон с наклоном 156,9°, кольца. Открытие Леверье и Адамса по возмущениям Урана с мини-расчётом на данных интегратора Harness 3D. Уравнения KaTeX и проверки.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<style>
+:root{
+  --bg:#f6f5f8; --surface:#ffffff; --ink:#26242b; --muted:#6b6874; --line:#dedce4;
+  --accent:#2d5fb3; --ok:#176b65; --warn:#b7791f; --info:#245a91; --bad:#b3261e;
+  --display:'Fraunces',Georgia,serif; --body:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#14171b; --surface:#1d2127; --ink:#e9eef1; --muted:#97a1a8; --line:#313840;
+  --accent:#8fb1ff; --ok:#4fc0b6; --warn:#e0a94a; --info:#7fb3ea; --bad:#ff8a80; color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--body)}
+header{max-width:1180px;margin:0 auto;padding:18px 20px 10px}
+header h1{font:600 28px/1.15 var(--display);margin:6px 0 4px}
+header p{margin:0;color:var(--muted);max-width:900px}
+.home{display:inline-block;font:500 13px/1.3 var(--body);color:var(--accent);text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:4px 10px;background:var(--surface)}
+.stage{position:relative;height:min(78vh,760px);min-height:460px;background:#000;overflow:hidden}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none}
+.hud{position:absolute;left:14px;top:12px;color:#e6f4f6;font:12px/1.5 var(--mono);text-shadow:0 1px 3px #000;pointer-events:none}
+.hud b{color:#fff;font-weight:600}
+.panel{position:absolute;right:12px;top:12px;width:268px;background:rgba(10,16,22,.74);backdrop-filter:blur(6px);color:#e6eef0;border-radius:10px;padding:10px 12px;font-size:12.5px}
+.panel label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0}
+.panel input[type=range]{width:136px}
+.panel h4{margin:6px 0 2px;font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:#9fb3ba}
+.panel .row{display:flex;flex-wrap:wrap;gap:4px 10px}
+.panel .row label{margin:0}
+.panel button{background:#2d5fb3;color:#fff;border:0;border-radius:6px;padding:4px 9px;font:500 12px var(--body);cursor:pointer}
+.panel select{font:12px var(--body)}
+.label{position:absolute;left:0;top:0;transform:translate(-50%,-100%);color:#fff;font:600 11.5px/1.2 var(--body);text-shadow:0 1px 3px #000,0 0 8px #000;white-space:nowrap;pointer-events:none;padding-bottom:4px}
+.label small{display:block;font:400 10px var(--mono);opacity:.8}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:#ccc;font:14px var(--mono)}
+main{max-width:1180px;margin:0 auto;padding:10px 20px 60px}
+h2{font:600 22px/1.2 var(--display);margin:30px 0 10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:10px 0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+table{border-collapse:collapse;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:13.5px}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 11.5px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+td.n{font-family:var(--mono);font-size:12.5px;white-space:nowrap}
+.tag{display:inline-block;font:600 11px var(--mono);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.tag.calc{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.tag.data{background:color-mix(in srgb,var(--info) 18%,transparent);color:var(--info)}
+.tag.style{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)}
+.st{font:600 12px var(--mono);white-space:nowrap}
+.st.ok{color:var(--ok)} .st.no{color:var(--bad)} .st.wait{color:var(--muted)}
+.note{color:var(--muted);font-size:13.5px}
+.eq{overflow-x:auto;padding:4px 0}
+canvas.chart{width:100%;height:300px;display:block;background:var(--surface);border:1px solid var(--line);border-radius:8px}
+code{font:12.5px var(--mono)}
+footer{max-width:1180px;margin:0 auto;padding:0 20px 40px;color:var(--muted);font-size:12.5px}
+</style>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<header>
+  <a class="home" href="project-overview.html" target="_top">← Harness 3D</a>
+  <h1>Нептун — самые быстрые ветры и планета «на кончике пера»</h1>
+  <p>Нептун открыли по формулам раньше, чем в телескоп: Леверье и Адамс вычислили, какая масса за орбитой Урана сбивает его с пути. Здесь сфера с ветрами по измеренному профилю Вояджера-2, Большое тёмное пятно 1989 года, ретроградный Тритон и мини-расчёт возмущения Урана на начальных данных интегратора Studio.</p>
+</header>
+
+<div class="stage" id="stage">
+  <div class="loading" id="loading">Загрузка текстуры и орбиты…</div>
+  <div class="hud" id="hud"></div>
+  <div class="panel">
+    <h4>Время</h4>
+    <label>Скорость <select id="speed">
+      <option value="0">пауза</option>
+      <option value="0.0417" selected>1 ч/с</option>
+      <option value="0.25">6 ч/с</option>
+      <option value="1">1 сут/с</option>
+      <option value="5">5 сут/с</option>
+    </select></label>
+    <label>Год <input type="range" id="year" min="1850" max="2150" step="0.1" value="2026.96"></label>
+    <h4>Показать</h4>
+    <div class="row">
+      <label><input type="checkbox" id="cWind" checked> ветры</label>
+      <label><input type="checkbox" id="cSpot" checked> тёмное пятно</label>
+      <label><input type="checkbox" id="cTriton" checked> Тритон</label>
+      <label><input type="checkbox" id="cRings" checked> кольца</label>
+      <label><input type="checkbox" id="cAxis" checked> ось и экватор</label>
+      <label><input type="checkbox" id="cLabels" checked> подписи</label>
+    </div>
+    <label>Ветер ×<input type="range" id="windGain" min="0" max="20" step="1" value="1"></label>
+    <h4>Вид</h4>
+    <div class="row"><button id="vNear">планета</button><button id="vTriton">орбита Тритона</button><button id="vEdge">с ребра экватора</button></div>
+  </div>
+</div>
+
+<main>
+  <h2>Ветры: профиль Вояджера-2</h2>
+  <p class="note">Зональный ветер относительно вращения недр (16,11 ч). На экваторе облака отстают от вращения на ~400 м/с (≈ 1400 км/ч), в умеренных широтах обгоняют его до ~250 м/с. Популярная цифра «2000 км/ч» относится к отдельным облакам и сильно зависит от принятого периода вращения: если считать сутки равными 17,46 ч (Helled 2010), профиль сдвигается. <span class="tag data">профиль — данные</span> аппроксимация Сромовского 1993, <span class="tag style">облака и полосы — стилизация</span>: текстура сдвигается по этому профилю, раз в двое суток сдвиг плавно перезапускается.</p>
+  <div class="cols">
+    <div class="card"><b>u(φ), км/ч</b> <span class="tag calc">рассчитано</span><canvas class="chart" id="wind" style="height:240px"></canvas></div>
+    <div class="card">
+      <b>Профиль и его следствия</b>
+      <div class="eq" data-tex="u(\varphi) = u_0 + a_2\varphi^2 + a_4\varphi^4,\quad \dot\lambda(\varphi) = \frac{u(\varphi)}{R\cos\varphi}"></div>
+      <p class="note">u₀ = −398 м/с, a₂ = 0,188 м/(с·град²), a₄ = −1,2·10⁻⁵ м/(с·град⁴). Угловая скорость облака λ̇ задаёт сдвиг долготы текстуры в шейдере. Период обращения облака на экваторе и на широте пятна считается в таблице ниже.</p>
+      <table id="windTable"></table>
+    </div>
+  </div>
+
+  <h2>Большое тёмное пятно</h2>
+  <p class="note">Антициклон размером с Землю (≈ 13 000 × 6 600 км) у 20° ю. ш. на снимках Вояджера-2 в 1989 году. Он дрейфовал к западу и к экватору, а к 1994 году HST его уже не увидел. В сцене пятно движется с ветром своей широты <span class="tag calc">рассчитано</span>, форма, цвет и спутник-облако «Скутер» — <span class="tag style">стилизация</span>.</p>
+
+  <h2>Тритон: ретроградная орбита</h2>
+  <div class="cols">
+    <div class="card">
+      <p class="note" style="margin-top:0">Тритон обращается в сторону, обратную вращению Нептуна: наклон его орбиты к экватору 156,9°, то есть 180° − 23,1°. Так ведут себя захваченные тела. Вероятно, Тритон был объектом пояса Койпера. Приливы ретроградного спутника тормозят его, и через миллиарды лет он упадёт ниже предела Роша. Сравните направления: голубая стрелка — вращение Нептуна, оранжевая — движение Тритона.</p>
+      <div class="eq" data-tex="\cos i = \hat{\mathbf L}_\text{Тритон}\cdot\hat{\mathbf p}_\text{Нептун} = \cos 156{,}9^\circ < 0"></div>
+      <table id="tritonTable"></table>
+    </div>
+    <div class="card">
+      <b>Предел Роша и приливной распад</b> <span class="tag calc">рассчитано</span>
+      <div class="eq" data-tex="d_\text{Р} \approx 2{,}44\,R_\text{N}\left(\frac{\rho_\text{N}}{\rho_\text{T}}\right)^{1/3}"></div>
+      <p class="note" id="rocheNote"></p>
+    </div>
+  </div>
+
+  <h2>Открытие по возмущениям Урана</h2>
+  <div class="cols">
+    <div class="card">
+      <p class="note" style="margin-top:0">К 1840-м годам Уран уходил от таблиц Бувара (1821) на величину до 2′. В 1845–1846 годах Адамс в Кембридже и Леверье в Париже независимо решили обратную задачу: найти массу и орбиту тела, чьё притяжение объясняет отклонения. Галле нашёл планету 23 сентября 1846 года в первую же ночь поиска, меньше чем в 1° от места, указанного Леверье. Оба принимали большую полуось около 36–37 а. е. по правилу Тициуса–Боде (на деле 30,1 а. е.), но вблизи соединения 1822 года это мало мешало: решающее притяжение пришлось на годы сближения.</p>
+      <b>Возмущающее ускорение в гелиоцентрической системе</b>
+      <div class="eq" data-tex="\ddot{\mathbf r}_\text{U} = -\frac{G(M_\odot + m_\text{U})\,\mathbf r_\text{U}}{r_\text{U}^3} + G m_\text{N}\!\left(\frac{\mathbf r_\text{N}-\mathbf r_\text{U}}{|\mathbf r_\text{N}-\mathbf r_\text{U}|^3} - \frac{\mathbf r_\text{N}}{r_\text{N}^3}\right)"></div>
+      <p class="note">Первое слагаемое в скобках — прямое притяжение Нептуна, второе — косвенное: Нептун ускоряет и Солнце, начало координат. Отношение возмущения к солнечному притяжению в соединении ≈ m<sub>N</sub>/M<sub>☉</sub> · (r<sub>U</sub>/Δ)² ≈ <b id="ratio">…</b>.</p>
+    </div>
+    <div class="card">
+      <b>Мини-расчёт: Уран с Нептуном и без</b> <span class="tag calc">рассчитано в браузере</span>
+      <canvas class="chart" id="pert" style="height:260px"></canvas>
+      <p class="note" id="pertNote">Считаю…</p>
+    </div>
+  </div>
+  <div class="card">
+    <b>Что упрощено в мини-расчёте</b>
+    <ul style="margin:6px 0 0;padding-left:20px" class="note">
+      <li>Пять тел: Солнце (с массами Меркурия–Марса и Луны), Юпитер, Сатурн, Уран, Нептун; массы систем со спутниками из <code>nbody.rs</code>. Нет поправки ОТО, сплюснутости и самих спутников.</li>
+      <li>Начальное состояние 1820.0 взято из контрольных точек интегратора Studio (<code>solar-data/anchors.json</code>). Оно уже «знает» о Нептуне. Поэтому вариант без Нептуна стартует с нулевой ошибкой, и ошибка только растёт.</li>
+      <li>Исторически Бувар подбирал орбиту по наблюдениям 1781–1820, и невязки распределились по обе стороны от нуля, достигнув около 2′ к 1845 году. Здесь показан гелиоцентрический сдвиг без подгонки. Это мера силы эффекта, а не повтор таблиц Бувара.</li>
+      <li>Интегратор Йошиды 4-го порядка, шаг 4 сут. Точность проверяется сравнением варианта «с Нептуном» с точками Studio (Йошида 6-го порядка, 25 тел).</li>
+    </ul>
+  </div>
+
+  <h2>Уравнения</h2>
+  <div class="cols">
+    <div class="card"><b>Ориентация оси с прецессией</b> <span class="tag calc">рассчитано</span>
+      <div class="eq" data-tex="\alpha_0 = 299{,}36^\circ + 0{,}70^\circ\sin N,\quad \delta_0 = 43{,}46^\circ - 0{,}51^\circ\cos N,\quad N = 357{,}85^\circ + 52{,}316^\circ\,T"></div>
+      <p class="note">IAU 2015, T — юлианские столетия от J2000. В <code>nbody.rs</code> ось берётся из <code>neptune_pole</code> с этим членом на J2000: наклон 28,32°. Без члена (средний полюс) было бы 27,85°. Проверяет тест <code>neptune_axis_includes_triton_precession_term</code>.</p></div>
+    <div class="card"><b>Третий закон Кеплера по Тритону</b> <span class="tag calc">рассчитано</span>
+      <div class="eq" data-tex="G(M_\text{N}+m_\text{T}) = \frac{4\pi^2 a^3}{T^2}"></div>
+      <p class="note" id="kepNote"></p></div>
+    <div class="card"><b>Шаг Йошиды 4-го порядка</b>
+      <div class="eq" data-tex="w_1 = \frac{1}{2-2^{1/3}},\ w_0 = 1-2w_1:\quad \text{drift}\ \tfrac{w_1}{2}h,\ \text{kick}\ w_1h,\ \text{drift}\ \tfrac{w_0+w_1}{2}h,\ \text{kick}\ w_0h,\ \dots"></div>
+      <p class="note">Симплектическая схема: энергия не уходит систематически. Проверка дрейфа энергии — в таблице ниже.</p></div>
+  </div>
+
+  <h2>Как улучшить</h2>
+  <p class="note">Каждый пункт — что сделать и как проверить. Таблица выполняет проверки текущей версии в браузере.</p>
+  <table id="checks"></table>
+  <div class="card">
+    <ol style="margin:0;padding-left:20px">
+      <li><b>Обратная задача Леверье.</b> Подобрать массу и долготу «неизвестной планеты» методом наименьших квадратов по невязкам Урана, начиная с a = 36 а. е. <i>Проверка:</i> найденная долгота на 23.09.1846 отличается от реальной (по точкам Studio) меньше чем на 2°.</li>
+      <li><b>Геоцентрические невязки.</b> Добавить Землю и пересчитать сдвиг Урана в видимые угловые секунды, сравнить с таблицами Бувара. <i>Проверка:</i> к 1845 году невязка порядка 1–2′ после подгонки орбиты по 1781–1820.</li>
+      <li><b>Ветры в Rust.</b> Перенести профиль u(φ) и сдвиг облаков в крейт вместе с этой формулой. <i>Проверка:</i> период облака на экваторе и на 20° ю. ш. совпадает с таблицей на этой странице до 0,01 ч.</li>
+      <li><b>Ось Нептуна во времени.</b> Член N в <code>nbody.rs</code> уже есть <span class="tag calc">сделано 19.12.2026</span>, но взят на J2000, а за ±180 лет полюс уходит примерно на 0,5°. Передать время в силу J₂ Тритона. <i>Проверка:</i> дрейф энергии с поправкой на работу внешнего момента меньше 10⁻⁸, наклон 28,32° на J2000 не меняется.</li>
+      <li><b>Динамика тёмного пятна.</b> Вихрь Кида (эллипс в сдвиговом потоке) вместо жёсткого эллипса. <i>Проверка:</i> отношение осей колеблется с периодом около 8 суток, как в данных Вояджера.</li>
+    </ol>
+  </div>
+
+  <h2>Что рассчитано, а что стилизация</h2>
+  <table>
+    <tr><th>Элемент</th><th>Статус</th><th>Источник</th></tr>
+    <tr><td>Положение Нептуна и Урана, направление на Солнце</td><td><span class="tag calc">рассчитано</span></td><td>интегратор Studio, <code>planet-data/neptune/orbit.json</code></td></tr>
+    <tr><td>Сдвиг Урана без Нептуна, 1820–1870</td><td><span class="tag calc">рассчитано</span></td><td>Йошида-4 в браузере от <code>perturbation.json</code></td></tr>
+    <tr><td>Ось, вращение 16,11 ч, профиль ветра, параметры Тритона</td><td><span class="tag data">данные</span></td><td>IAU 2015, Sromovsky 1993, JPL SSD, <code>satellites.rs</code></td></tr>
+    <tr><td>Скорость сдвига облаков и дрейф пятна</td><td><span class="tag calc">рассчитано</span></td><td>по профилю u(φ)</td></tr>
+    <tr><td>Вид облаков, полосы, пятно и «Скутер», дуги кольца Адамса, размер Тритона ×3</td><td><span class="tag style">стилизация</span></td><td>для наглядности</td></tr>
+  </table>
+</main>
+<footer>Текстура Нептуна: Solar System Scope, CC BY 4.0 (solarsystemscope.com/textures). three.js 0.160, KaTeX 0.16.11. Код сцены: <code>docs/planet-neptune.js</code>.</footer>
+
+<script>/* back link: in the artifact the overview page is index.html */
+if (!/^(127\.0\.0\.1|localhost)$/.test(location.hostname) && location.protocol !== 'file:') document.querySelectorAll('a[href="project-overview.html"]').forEach((a) => a.href = 'index.html');</script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script type="module" src="planet-neptune.js"></script>
+</body>
+</html>
